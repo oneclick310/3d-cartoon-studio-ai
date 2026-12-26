@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Download,
   Film,
   Layers,
@@ -34,6 +35,16 @@ interface VideoExportPanelProps {
   activeScene: SceneItem;
   allAudioClips: StoredAudioClip[];
   webglCanvas: HTMLCanvasElement | null;
+}
+
+function formatTotalRuntime(totalSec: number, isKm: boolean): string {
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) {
+    return isKm ? `${h} ម៉ោង ${m} នាទី` : `${h}h ${m}m`;
+  }
+  return `${m}m ${s}s`;
 }
 
 export function VideoExportPanel({
@@ -80,6 +91,39 @@ export function VideoExportPanel({
   const dims = getExportDimensions(project.aspectRatio, project.resolution);
   const detectedCodec = pickSupportedVideoMimeType(formatPref);
   const totalMovieSec = project.scenes.reduce((sum, s) => sum + s.durationSec, 0);
+  const isLongMovie = totalMovieSec > 900; // > 15 minutes
+
+  // Auto-split long movies (15m – 3h) into safe ~10-minute chapters for iPhone Safari RAM
+  const chapters = useMemo(() => {
+    const result: { index: number; startIdx: number; endIdx: number; durationSec: number }[] = [];
+    let currentStart = 0;
+    let accum = 0;
+
+    for (let i = 0; i < project.scenes.length; i++) {
+      const dur = project.scenes[i].durationSec;
+      if (accum > 0 && accum + dur > 600) {
+        result.push({
+          index: result.length + 1,
+          startIdx: currentStart,
+          endIdx: i - 1,
+          durationSec: accum,
+        });
+        currentStart = i;
+        accum = dur;
+      } else {
+        accum += dur;
+      }
+    }
+    if (project.scenes.length > 0 && accum > 0) {
+      result.push({
+        index: result.length + 1,
+        startIdx: currentStart,
+        endIdx: project.scenes.length - 1,
+        durationSec: accum,
+      });
+    }
+    return result;
+  }, [project.scenes]);
 
   const cancelExport = () => {
     cancelFlagRef.current = true;
@@ -90,11 +134,14 @@ export function VideoExportPanel({
   };
 
   /**
-   * Renders either the active scene OR sequences through ALL scenes continuously
-   * into one combined MP4/WebM file using MediaRecorder + Web Audio mixing
-   * (zero FFmpeg RAM crashes on iPhone!).
+   * Renders a single scene, a safe ~10-minute Chapter, or all scenes continuously
+   * into an MP4/WebM file using MediaRecorder + Web Audio mixing.
    */
-  const runExport = async (mode: 'single' | 'full') => {
+  const runExport = async (
+    scenesToRender: SceneItem[],
+    exportLabel: string,
+    recordKeySuffix: string
+  ) => {
     if (!webglCanvas) {
       showToast(isKm ? 'ឆាក 3D កំពុងផ្ទុក សូមរង់ចាំបន្តិច' : '3D stage canvas is still loading');
       return;
@@ -109,10 +156,8 @@ export function VideoExportPanel({
       return;
     }
 
-    const scenesToRender = mode === 'single' ? [activeScene] : project.scenes;
     const totalDuration = scenesToRender.reduce((acc, s) => acc + s.durationSec, 0);
 
-    // Prepare offscreen compositing canvas at exact target aspect ratio & resolution
     const compCanvas = document.createElement('canvas');
     compCanvas.width = dims.width;
     compCanvas.height = dims.height;
@@ -125,20 +170,18 @@ export function VideoExportPanel({
     setExporting(true);
     setPlaying(false);
 
-    // Build combined Video + Web Audio stream
     const videoStream = compCanvas.captureStream(30);
     const audioDest = studioAudioEngine.createCaptureDestination();
-    const combinedTracks = [
+    const combinedStream = new MediaStream([
       ...videoStream.getVideoTracks(),
       ...audioDest.stream.getAudioTracks(),
-    ];
-    const combinedStream = new MediaStream(combinedTracks);
+    ]);
 
     const chunks: Blob[] = [];
     const recorder = codec.mimeType
       ? new MediaRecorder(combinedStream, {
           mimeType: codec.mimeType,
-          videoBitsPerSecond: project.resolution === '1080p' ? 5_000_000 : 2_800_000,
+          videoBitsPerSecond: project.resolution === '1080p' ? 4_500_000 : 2_400_000,
         })
       : new MediaRecorder(combinedStream);
 
@@ -169,7 +212,6 @@ export function VideoExportPanel({
             : `Rendering ${sc.title} (${sIdx + 1}/${scenesToRender.length})...`
         );
 
-        // Give React/Three.js 180ms to mount the switched scene cleanly
         await new Promise((r) => setTimeout(r, 180));
 
         const clipsForScene = allAudioClips.filter((c) => c.sceneId === sc.id);
@@ -235,13 +277,10 @@ export function VideoExportPanel({
 
     setProgressPct(100);
     const record: RenderedSceneRecord = {
-      id: `${project.id}:${mode === 'single' ? activeScene.id : 'full-movie'}-${Date.now()}`,
+      id: `${project.id}:${recordKeySuffix}-${Date.now()}`,
       projectId: project.id,
-      sceneId: mode === 'single' ? activeScene.id : 'full',
-      label:
-        mode === 'single'
-          ? activeScene.title
-          : `${project.title} (${isKm ? 'រឿងពេញ' : 'Full Movie'})`,
+      sceneId: recordKeySuffix,
+      label: exportLabel,
       mimeType: finalBlob.type || codec.mimeType || 'video/webm',
       resolution: project.resolution,
       aspectRatio: project.aspectRatio,
@@ -277,11 +316,34 @@ export function VideoExportPanel({
             {project.aspectRatio} · {dims.width}×{dims.height} ({project.resolution}) ·{' '}
             {detectedCodec ? detectedCodec.ext.toUpperCase() : 'N/A'} ·{' '}
             {isKm
-              ? `សរុប ${project.scenes.length} ឈុត (${Math.floor(totalMovieSec / 60)}m ${totalMovieSec % 60}s)`
-              : `${project.scenes.length} scenes (${Math.floor(totalMovieSec / 60)}m ${totalMovieSec % 60}s)`}
+              ? `សរុប ${project.scenes.length} ឈុត (${formatTotalRuntime(totalMovieSec, true)})`
+              : `${project.scenes.length} scenes (${formatTotalRuntime(totalMovieSec, false)})`}
           </p>
         </div>
       </div>
+
+      {/* Honest iPhone RAM Safety Warning for >15 min (1–3 hour) movies */}
+      {isLongMovie && (
+        <div
+          className="surface-inline-box"
+          style={{
+            background: 'var(--accent-amber-soft)',
+            borderColor: 'rgba(230, 149, 22, 0.35)',
+            fontSize: 12,
+            color: '#7a4b00',
+            display: 'flex',
+            gap: 8,
+            alignItems: 'flex-start',
+          }}
+        >
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>
+            {isKm
+              ? `រឿងនេះវែង (${formatTotalRuntime(totalMovieSec, true)})! ដើម្បីកុំឱ្យ Safari លើ iPhone អស់ RAM សូមថតចេញតាម "ភាគ (១០ នាទី/ភាគ)" ខាងក្រោម រួចផ្គុំភាគទាំងអស់ដោយឥតគិតថ្លៃក្នុង Apple iMovie លើ iPhone។`
+              : `Long movie (${formatTotalRuntime(totalMovieSec, false)})! To avoid iPhone Safari RAM limits, export in safe 10-min Chapters below and join them for free in iMovie on iPhone.`}
+          </span>
+        </div>
+      )}
 
       {/* Format & Subtitle Options */}
       <div className="chip-grid">
@@ -339,34 +401,80 @@ export function VideoExportPanel({
           </button>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <button
-            id="export-single-scene-btn"
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => void runExport('single')}
-          >
-            <Film size={15} />
-            <span>
-              {isKm
-                ? `ថតឈុតនេះ (${activeScene.durationSec}s)`
-                : `Render Scene (${activeScene.durationSec}s)`}
-            </span>
-          </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button
+              id="export-single-scene-btn"
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() =>
+                void runExport([activeScene], activeScene.title, activeScene.id)
+              }
+            >
+              <Film size={15} />
+              <span>
+                {isKm
+                  ? `ថតឈុតនេះ (${activeScene.durationSec}s)`
+                  : `Render Scene (${activeScene.durationSec}s)`}
+              </span>
+            </button>
 
-          <button
-            id="export-full-movie-btn"
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => void runExport('full')}
-          >
-            <Layers size={15} />
-            <span>
-              {isKm
-                ? `ថត & ផ្គុំរឿងទាំងអស់ (${project.scenes.length} ឈុត)`
-                : `Render & Combine All (${project.scenes.length} scenes)`}
-            </span>
-          </button>
+            {!isLongMovie && (
+              <button
+                id="export-full-movie-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() =>
+                  void runExport(
+                    project.scenes,
+                    `${project.title} (${isKm ? 'រឿងពេញ' : 'Full Movie'})`,
+                    'full-movie'
+                  )
+                }
+              >
+                <Layers size={15} />
+                <span>
+                  {isKm
+                    ? `ថត & ផ្គុំរឿងទាំងអស់ (${project.scenes.length} ឈុត)`
+                    : `Render & Combine All (${project.scenes.length} scenes)`}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {/* Safe 10-Min Chapter Export Buttons for Long Movies (15m – 3h) */}
+          {chapters.length > 1 && (
+            <div className="control-row">
+              <span className="control-label">
+                {isKm
+                  ? `ថតតាមភាគសុវត្ថិភាពសម្រាប់ iPhone (${chapters.length} ភាគ · ~១០ នាទី/ភាគ)`
+                  : `Safe iPhone Chapter Export (${chapters.length} parts · ~10m each)`}
+              </span>
+              <div className="track-strip">
+                {chapters.map((ch) => (
+                  <button
+                    key={ch.index}
+                    type="button"
+                    className="option-chip"
+                    onClick={() => {
+                      const slice = project.scenes.slice(ch.startIdx, ch.endIdx + 1);
+                      void runExport(
+                        slice,
+                        `${project.title} — ${isKm ? `ភាគ ${ch.index}` : `Part ${ch.index}`}`,
+                        `chapter-${ch.index}`
+                      );
+                    }}
+                  >
+                    <Layers size={12} />
+                    <span>
+                      {isKm ? `ភាគ ${ch.index}` : `Part ${ch.index}`} (#{ch.startIdx + 1}–
+                      {ch.endIdx + 1} · {Math.round(ch.durationSec / 60)}m)
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -416,7 +524,7 @@ export function VideoExportPanel({
                 >
                   <div style={{ fontSize: 13, fontWeight: 700 }}>{rec.label}</div>
                   <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                    {rec.aspectRatio} · {rec.resolution} · {rec.durationSec}s ·{' '}
+                    {rec.aspectRatio} · {rec.resolution} · {formatTotalRuntime(rec.durationSec, isKm)} ·{' '}
                     {(rec.sizeBytes / (1024 * 1024)).toFixed(2)} MB ({ext.toUpperCase()})
                   </div>
                 </button>

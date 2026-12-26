@@ -326,8 +326,9 @@ export function generateOfflineStoryScenes(params: {
 }): SceneItem[] {
   const { theme, targetMinutes, goalText, cast, language } = params;
   const beats = THEME_BEATS[theme];
-  const sceneDuration = 25;
+  const sceneDuration = targetMinutes >= 60 ? 60 : targetMinutes >= 20 ? 45 : 25;
   const targetScenes = Math.max(4, Math.round((targetMinutes * 60) / sceneDuration));
+  const scenesPerChapter = Math.max(1, Math.round(600 / sceneDuration)); // ~10 min per chapter
 
   const hero = cast[0];
   const friend = cast[1] ?? cast[0];
@@ -341,12 +342,17 @@ export function generateOfflineStoryScenes(params: {
 
   for (let i = 0; i < targetScenes; i++) {
     const beat = beats[i % beats.length];
-    const partSuffix =
-      targetScenes > beats.length ? ` (${i + 1})` : '';
+    const chapterNum = Math.floor(i / scenesPerChapter) + 1;
+    const chapterPrefix =
+      targetMinutes >= 20
+        ? language === 'km'
+          ? `ភាគ ${chapterNum} · `
+          : `Ch.${chapterNum} · `
+        : '';
     const title =
       language === 'km'
-        ? `ឈុតទី ${i + 1} — ${beat.kmTitle}${partSuffix}`
-        : `Scene ${i + 1} — ${beat.enTitle}${partSuffix}`;
+        ? `${chapterPrefix}ឈុតទី ${i + 1} — ${beat.kmTitle}`
+        : `${chapterPrefix}Scene ${i + 1} — ${beat.enTitle}`;
     const notes =
       language === 'km'
         ? beat.kmLine(heroName, friendName, safeGoal)
@@ -419,10 +425,11 @@ export function buildExternalAiPrompt(params: {
   castNames: string[];
   language: AppLanguage;
 }): string {
-  const sceneCount = Math.max(8, Math.round((params.targetMinutes * 60) / 25));
+  const secPerScene = params.targetMinutes >= 60 ? 60 : 30;
+  const sceneCount = Math.min(180, Math.max(8, Math.round((params.targetMinutes * 60) / secPerScene)));
   const castStr = params.castNames.join(', ') || 'Mali, Bobo';
 
-  return `Create an original, cute, family-friendly 3D cartoon story lasting ${params.targetMinutes} minutes (${sceneCount} scenes, ~25 seconds each).
+  return `Create an original, cute, family-friendly 3D cartoon story lasting ${params.targetMinutes} minutes (${sceneCount} scenes, ~${secPerScene} seconds each).
 Language for titles and dialogue notes: ${params.language === 'km' ? 'Khmer (ភាសាខ្មែរ)' : 'English'}.
 Characters: ${castStr}.
 Story Idea: ${params.idea || 'A heartwarming adventure about friendship and kindness'}.
@@ -432,7 +439,7 @@ Return ONLY valid JSON with this exact format (no markdown explanation):
   "scenes": [
     {
       "title": "Scene title",
-      "durationSec": 25,
+      "durationSec": ${secPerScene},
       "environmentPreset": "sunny-meadow | cozy-village | magic-forest | bedroom-studio | sunny-beach | classroom",
       "timeOfDay": "morning | day | sunset | night",
       "cameraShot": "wide | medium | closeup | low-angle",
@@ -510,7 +517,7 @@ export function parseExternalStoryJson(
     const expr = validExprs.includes(raw.expression as CharacterExpression)
       ? (raw.expression as CharacterExpression)
       : 'happy';
-    const dur = Math.min(45, Math.max(8, Number(raw.durationSec) || 25));
+    const dur = Math.min(120, Math.max(5, Number(raw.durationSec) || 30));
 
     return {
       id: makeStudioId('scene'),

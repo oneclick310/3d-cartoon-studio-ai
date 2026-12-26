@@ -134,16 +134,28 @@ export function TimelineEditorPanel({
               className="btn btn-soft btn-sm"
               style={{ minHeight: 24, padding: '0 8px', fontSize: 11 }}
               onClick={() =>
-                void updateActiveScene({ durationSec: Math.min(45, scene.durationSec + 5) })
+                void updateActiveScene({ durationSec: Math.min(120, scene.durationSec + 5) })
               }
             >
               +5s
+            </button>
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              style={{ minHeight: 24, padding: '0 8px', fontSize: 11 }}
+              onClick={() =>
+                void updateActiveScene({ durationSec: Math.min(120, scene.durationSec + 15) })
+              }
+            >
+              +15s
             </button>
           </div>
           <span>
             {isKm ? 'រឿងសរុប៖' : 'Movie:'}{' '}
             <strong>
-              {Math.floor(totalMovieSec / 60)}m {totalMovieSec % 60}s
+              {totalMovieSec >= 3600
+                ? `${Math.floor(totalMovieSec / 3600)}h ${Math.floor((totalMovieSec % 3600) / 60)}m`
+                : `${Math.floor(totalMovieSec / 60)}m ${totalMovieSec % 60}s`}
             </strong>
           </span>
         </div>

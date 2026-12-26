@@ -79,7 +79,7 @@ export const translations: Record<AppLanguage, TranslationSet> = {
     heroEyebrow: 'ដំណើរការ 100% លើ iPhone • ឥតគិតថ្លៃ • រក្សាទុកក្នុងម៉ាស៊ីន',
     heroTitle: 'បង្កើតរឿងគំនូរជីវចល 3D ផ្ទាល់ខ្លួនរបស់អ្នក',
     heroDesc:
-      'រៀបចំគម្រោងជាឈុតខ្លីៗ ដើម្បីផលិតវីដេអូប្រវែង ៥–១០ នាទី ដោយរលូន និងសន្សំសំចៃអង្គចងចាំ iPhone។',
+      'រៀបចំគម្រោងជាឈុតខ្លីៗ និងភាគ ដើម្បីផលិតវីដេអូប្រវែង ១០ នាទី រហូតដល់ ២–៣ ម៉ោង ដោយរលូន និងសន្សំសំចៃអង្គចងចាំ iPhone។',
     newProject: 'បង្កើតគម្រោងថ្មី',
     importBackup: 'នាំចូល Backup',
     pwaGuideTitle: 'ណែនាំ៖ ដំឡើងលើអេក្រង់ iPhone (PWA)',
@@ -94,7 +94,12 @@ export const translations: Record<AppLanguage, TranslationSet> = {
     createFirstProject: 'បង្កើតគម្រោងដំបូង',
     openStudio: 'បើកស្ទូឌីយោ',
     scenesCount: (count) => `${count} ឈុត`,
-    minutesTarget: (mins) => `គោលដៅ ${mins} នាទី`,
+    minutesTarget: (mins) => {
+      if (mins < 60) return `គោលដៅ ${mins} នាទី`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m === 0 ? `គោលដៅ ${h} ម៉ោង` : `គោលដៅ ${h} ម៉ោង ${m} នាទី`;
+    },
     duplicate: 'ចម្លង',
     exportBackup: 'រក្សា Backup',
     delete: 'លុប',
@@ -164,7 +169,7 @@ export const translations: Record<AppLanguage, TranslationSet> = {
     heroEyebrow: '100% On-Device • Free & Open Source • Local-First',
     heroTitle: 'Create Your Own Original 3D Cartoon Stories',
     heroDesc:
-      'Organize 5–10 minute movies into lightweight scenes so your iPhone renders smoothly without running out of memory.',
+      'Organize long movies from 10 minutes up to 2–3 hours into lightweight scenes and chapters so your iPhone renders smoothly without running out of memory.',
     newProject: 'New Project',
     importBackup: 'Import Backup',
     pwaGuideTitle: 'Tip: Install as an iPhone App (PWA)',
@@ -179,7 +184,12 @@ export const translations: Record<AppLanguage, TranslationSet> = {
     createFirstProject: 'Create First Project',
     openStudio: 'Open Studio',
     scenesCount: (count) => `${count} ${count === 1 ? 'scene' : 'scenes'}`,
-    minutesTarget: (mins) => `${mins} min target`,
+    minutesTarget: (mins) => {
+      if (mins < 60) return `${mins} min target`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m === 0 ? `${h}h target` : `${h}h ${m}m target`;
+    },
     duplicate: 'Duplicate',
     exportBackup: 'Backup',
     delete: 'Delete',

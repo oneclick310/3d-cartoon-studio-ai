@@ -14,8 +14,15 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
   const [description, setDescription] = useState('');
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('16:9');
   const [resolution, setResolution] = useState<VideoResolution>('720p');
-  const [targetMinutes, setTargetMinutes] = useState<number>(6);
+  const [targetMinutes, setTargetMinutes] = useState<number>(10);
   const [submitting, setSubmitting] = useState(false);
+
+  const formatDurationLabel = (mins: number) => {
+    if (mins < 60) return `${mins} min`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m === 0 ? `${h}h (${mins} min)` : `${h}h ${m}m (${mins} min)`;
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -131,18 +138,41 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
 
         <div className="field-group">
           <label className="field-label" htmlFor="project-duration-range">
-            {t.fieldDuration}: <strong>{targetMinutes} min</strong>
+            {t.fieldDuration}: <strong>{formatDurationLabel(targetMinutes)}</strong>
           </label>
+          <div className="chip-grid" style={{ marginBottom: 4 }}>
+            {[
+              { val: 10, label: '10m' },
+              { val: 30, label: '30m' },
+              { val: 60, label: '1h' },
+              { val: 120, label: '2h' },
+              { val: 180, label: '3h' },
+            ].map((preset) => (
+              <button
+                key={preset.val}
+                type="button"
+                className={`option-chip ${targetMinutes === preset.val ? 'active' : ''}`}
+                onClick={() => setTargetMinutes(preset.val)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
           <input
             id="project-duration-range"
             type="range"
             min={5}
-            max={10}
-            step={1}
+            max={180}
+            step={5}
             value={targetMinutes}
             onChange={(e) => setTargetMinutes(Number(e.target.value))}
             style={{ width: '100%', accentColor: 'var(--accent-coral)' }}
           />
+          {targetMinutes >= 30 && (
+            <small style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+              💡 រឿងវែង (៣០ នាទី – ៣ ម៉ោង) នឹងត្រូវថតចេញជាភាគ (១០–១៥ នាទី/ភាគ) ដើម្បីការពារ RAM iPhone កុំឱ្យគាំង។
+            </small>
+          )}
         </div>
 
         <div className="modal-footer">

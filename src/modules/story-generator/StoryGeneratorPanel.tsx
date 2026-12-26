@@ -157,9 +157,18 @@ export function StoryGeneratorPanel({
               onChange={(e) => setTargetMins(Number(e.target.value))}
               aria-label="Target minutes"
             >
-              {[5, 6, 7, 8, 9, 10].map((m) => (
-                <option key={m} value={m}>
-                  {m} {isKm ? 'នាទី' : 'min'}
+              {[
+                { val: 5, km: '5 នាទី', en: '5 min' },
+                { val: 10, km: '10 នាទី', en: '10 min' },
+                { val: 15, km: '15 នាទី', en: '15 min' },
+                { val: 30, km: '30 នាទី', en: '30 min' },
+                { val: 60, km: '1 ម៉ោង', en: '1 hour' },
+                { val: 90, km: '1.5 ម៉ោង', en: '1.5 hours' },
+                { val: 120, km: '2 ម៉ោង', en: '2 hours' },
+                { val: 180, km: '3 ម៉ោង', en: '3 hours' },
+              ].map((opt) => (
+                <option key={opt.val} value={opt.val}>
+                  {isKm ? opt.km : opt.en}
                 </option>
               ))}
             </select>
@@ -178,13 +187,24 @@ export function StoryGeneratorPanel({
             <div className="surface-inline-box">
               <div className="section-header" style={{ marginBottom: 8 }}>
                 <strong style={{ fontSize: 13 }}>
-                  {isKm
-                    ? `លទ្ធផល៖ ${previewScenes.length} ឈុត (~${Math.round(
-                        (previewScenes.length * 25) / 60
-                      )} នាទី)`
-                    : `Generated ${previewScenes.length} scenes (~${Math.round(
-                        (previewScenes.length * 25) / 60
-                      )} min)`}
+                  {(() => {
+                    const totalMin = Math.round(
+                      previewScenes.reduce((acc, sc) => acc + sc.durationSec, 0) / 60
+                    );
+                    const hrs = Math.floor(totalMin / 60);
+                    const rem = totalMin % 60;
+                    const durText =
+                      hrs > 0
+                        ? isKm
+                          ? `${hrs} ម៉ោង${rem > 0 ? ` ${rem} នាទី` : ''}`
+                          : `${hrs}h${rem > 0 ? ` ${rem}m` : ''}`
+                        : isKm
+                          ? `${totalMin} នាទី`
+                          : `${totalMin} min`;
+                    return isKm
+                      ? `លទ្ធផល៖ ${previewScenes.length} ឈុត (~${durText})`
+                      : `Generated ${previewScenes.length} scenes (~${durText})`;
+                  })()}
                 </strong>
                 <button
                   id="apply-story-scenes-btn"
