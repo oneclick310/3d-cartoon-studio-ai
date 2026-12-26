@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Check, Copy, Sparkles, Wand2 } from 'lucide-react';
+import { Check, Copy, FileText, Sparkles, Wand2 } from 'lucide-react';
 import { useProjectStore } from '../../store/useProjectStore';
 import {
   buildExternalAiPrompt,
   generateOfflineStoryScenes,
   parseExternalStoryJson,
+  splitLongStoryIntoScenes,
   type StoryThemeId,
 } from '../../engine/story/storyEngine';
 import type { CharacterAsset } from '../../types/character';
@@ -23,10 +24,14 @@ export function StoryGeneratorPanel({
     useProjectStore();
   const isKm = language === 'km';
 
-  const [mode, setMode] = useState<'offline' | 'ai-bridge'>('offline');
+  const [mode, setMode] = useState<'script' | 'offline' | 'ai-bridge'>(
+    project.description.length > 60 ? 'script' : 'offline'
+  );
+  const [longScript, setLongScript] = useState(project.description || '');
+  const [secPerScene, setSecPerScene] = useState(25);
   const [theme, setTheme] = useState<StoryThemeId>('friendship');
   const [goalText, setGoalText] = useState('');
-  const [targetMins, setTargetMins] = useState(project.targetMinutes || 6);
+  const [targetMins, setTargetMins] = useState(project.targetMinutes || 10);
   const [previewScenes, setPreviewScenes] = useState<SceneItem[]>([]);
   const [pastedJson, setPastedJson] = useState('');
 
@@ -37,6 +42,25 @@ export function StoryGeneratorPanel({
     { id: 'school-fun', label: isKm ? '🏫 រៀនសូត្រសប្បាយ' : '🏫 School Fun' },
     { id: 'beach-day', label: isKm ? '🏖️ កម្សាន្តឆ្នេរសមុទ្រ' : '🏖️ Beach Day' },
   ];
+
+  const handleSplitLongScript = () => {
+    const generated = splitLongStoryIntoScenes({
+      fullText: longScript,
+      secPerScene,
+      cast: castCharacters,
+      language,
+    });
+    if (generated.length === 0) {
+      showToast(isKm ? 'សូមបញ្ចូលអត្ថបទសាច់រឿងជាមុនសិន' : 'Please paste your story text first');
+      return;
+    }
+    setPreviewScenes(generated);
+    showToast(
+      isKm
+        ? `បានបំបែកសាច់រឿងជា ${generated.length} ឈុត 3D!`
+        : `Split your story into ${generated.length} 3D scenes!`
+    );
+  };
 
   const handleGenerateOffline = () => {
     const generated = generateOfflineStoryScenes({
@@ -49,8 +73,8 @@ export function StoryGeneratorPanel({
     setPreviewScenes(generated);
     showToast(
       isKm
-        ? `បានបង្កើតសាច់រឿង ${generated.length} ឈុត (${targetMins} នាទី)!`
-        : `Generated ${generated.length} scenes (${targetMins} min)!`
+        ? `បានបង្កើតសាច់រឿង ${generated.length} ឈុត!`
+        : `Generated ${generated.length} scenes!`
     );
   };
 
@@ -70,7 +94,7 @@ export function StoryGeneratorPanel({
 
   const handleCopyPrompt = async () => {
     const prompt = buildExternalAiPrompt({
-      idea: goalText,
+      idea: goalText || longScript.slice(0, 600),
       targetMinutes: targetMins,
       castNames: castCharacters.map((c) => c.name),
       language,
@@ -100,27 +124,107 @@ export function StoryGeneratorPanel({
     }
   };
 
+  const formatPreviewSummary = () => {
+    const totalSec = previewScenes.reduce((acc, sc) => acc + sc.durationSec, 0);
+    const totalMin = Math.max(1, Math.round(totalSec / 60));
+    const hrs = Math.floor(totalMin / 60);
+    const rem = totalMin % 60;
+    const durText =
+      hrs > 0
+        ? isKm
+          ? `${hrs} ម៉ោង${rem > 0 ? ` ${rem} នាទី` : ''}`
+          : `${hrs}h${rem > 0 ? ` ${rem}m` : ''}`
+        : isKm
+          ? `${totalMin} នាទី`
+          : `${totalMin} min`;
+    return isKm
+      ? `លទ្ធផល៖ ${previewScenes.length} ឈុត (~${durText})`
+      : `Generated ${previewScenes.length} scenes (~${durText})`;
+  };
+
   return (
     <div className="creator-panel">
       <div className="pill-tabs" role="tablist">
+        <button
+          type="button"
+          className={`pill-tab ${mode === 'script' ? 'active' : ''}`}
+          onClick={() => setMode('script')}
+        >
+          <FileText size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+          {isKm ? 'បំបែករឿងវែង (គ្មានដែនកំណត់)' : 'Split Long Script'}
+        </button>
         <button
           type="button"
           className={`pill-tab ${mode === 'offline' ? 'active' : ''}`}
           onClick={() => setMode('offline')}
         >
           <Sparkles size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
-          {isKm ? 'បង្កើតសាច់រឿង Offline (ឥតគិតថ្លៃ)' : 'Offline Story Builder (Free)'}
+          {isKm ? 'គំរូ Offline' : 'Templates'}
         </button>
         <button
           type="button"
           className={`pill-tab ${mode === 'ai-bridge' ? 'active' : ''}`}
           onClick={() => setMode('ai-bridge')}
         >
-          {isKm ? 'ស្ពាន AI ឥតគិតថ្លៃ (Prompt → JSON)' : 'Free AI Bridge (JSON)'}
+          {isKm ? 'AI JSON' : 'AI JSON'}
         </button>
       </div>
 
-      {mode === 'offline' ? (
+      {mode === 'script' && (
+        <div className="creator-controls">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="control-label">
+              {isKm
+                ? 'ដាក់អត្ថបទរឿង (រាប់ពាន់ ឬរាប់ម៉ឺនពាក្យក៏បាន)'
+                : 'Paste Full Story Text (Unlimited Length)'}
+            </span>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              {longScript.length.toLocaleString()} {isKm ? 'តួអក្សរ' : 'chars'}
+            </span>
+          </div>
+
+          <textarea
+            id="long-story-script-input"
+            className="field-textarea"
+            style={{ minHeight: 95, maxHeight: 200, fontSize: 13.5 }}
+            placeholder={
+              isKm
+                ? 'Paste សាច់រឿងព្រេង ឬសាច់រឿងគំនូរជីវចលទាំងស្រុងនៅទីនេះ... កម្មវិធីនឹងបំបែកជាឈុត 3D និងជ្រើសបរិយាកាស/ពេលវេលាដោយស្វ័យប្រវត្តិ!'
+                : 'Paste your entire story here... The studio automatically splits it into 3D scenes with matching environments & subtitles!'
+            }
+            value={longScript}
+            onChange={(e) => setLongScript(e.target.value)}
+          />
+
+          <div className="creator-top-row">
+            <select
+              className="mini-select"
+              value={secPerScene}
+              onChange={(e) => setSecPerScene(Number(e.target.value))}
+              aria-label="Seconds per scene"
+            >
+              {[15, 25, 30, 45, 60].map((s) => (
+                <option key={s} value={s}>
+                  {s}s / {isKm ? 'ឈុត' : 'scene'}
+                </option>
+              ))}
+            </select>
+
+            <button
+              id="split-long-script-btn"
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ flex: 1 }}
+              onClick={handleSplitLongScript}
+            >
+              <Wand2 size={14} />
+              <span>{isKm ? 'បំបែកសាច់រឿងជាឈុត 3D' : 'Split into 3D Scenes'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {mode === 'offline' && (
         <div className="creator-controls">
           <div className="control-row">
             <span className="control-label">{isKm ? 'ប្រធានបទរឿង' : 'Story Theme'}</span>
@@ -143,7 +247,6 @@ export function StoryGeneratorPanel({
               type="text"
               className="field-input creator-name-input"
               value={goalText}
-              maxLength={80}
               placeholder={
                 isKm
                   ? 'គោលដៅរឿង (ឧ. ស្វែងរកផ្កាវេទមន្ត)...'
@@ -182,56 +285,10 @@ export function StoryGeneratorPanel({
               <span>{isKm ? 'បង្កើត' : 'Generate'}</span>
             </button>
           </div>
-
-          {previewScenes.length > 0 && (
-            <div className="surface-inline-box">
-              <div className="section-header" style={{ marginBottom: 8 }}>
-                <strong style={{ fontSize: 13 }}>
-                  {(() => {
-                    const totalMin = Math.round(
-                      previewScenes.reduce((acc, sc) => acc + sc.durationSec, 0) / 60
-                    );
-                    const hrs = Math.floor(totalMin / 60);
-                    const rem = totalMin % 60;
-                    const durText =
-                      hrs > 0
-                        ? isKm
-                          ? `${hrs} ម៉ោង${rem > 0 ? ` ${rem} នាទី` : ''}`
-                          : `${hrs}h${rem > 0 ? ` ${rem}m` : ''}`
-                        : isKm
-                          ? `${totalMin} នាទី`
-                          : `${totalMin} min`;
-                    return isKm
-                      ? `លទ្ធផល៖ ${previewScenes.length} ឈុត (~${durText})`
-                      : `Generated ${previewScenes.length} scenes (~${durText})`;
-                  })()}
-                </strong>
-                <button
-                  id="apply-story-scenes-btn"
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => void handleApplyScenes(previewScenes)}
-                >
-                  <Check size={14} />
-                  <span>{isKm ? 'អនុវត្តចូលគម្រោង' : 'Apply to Project'}</span>
-                </button>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 120, overflowY: 'auto' }}>
-                {previewScenes.slice(0, 8).map((sc) => (
-                  <div key={sc.id} style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                    <strong>{sc.title}:</strong> {sc.notes}
-                  </div>
-                ))}
-                {previewScenes.length > 8 && (
-                  <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                    +{previewScenes.length - 8} {isKm ? 'ឈុតទៀត...' : 'more scenes...'}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
         </div>
-      ) : (
+      )}
+
+      {mode === 'ai-bridge' && (
         <div className="creator-controls">
           <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             {isKm
@@ -256,7 +313,7 @@ export function StoryGeneratorPanel({
           <textarea
             className="field-textarea"
             style={{ minHeight: 74, fontSize: 12, fontFamily: 'var(--font-mono)' }}
-            placeholder='{"scenes": [{"title": "ឈុតទី ១", "durationSec": 25, "environmentPreset": "sunny-meadow", ...}]}'
+            placeholder='{"scenes": [{"title": "ឈុតទី ១", "durationSec": 30, "environmentPreset": "sunny-meadow", ...}]}'
             value={pastedJson}
             onChange={(e) => setPastedJson(e.target.value)}
           />
@@ -271,6 +328,36 @@ export function StoryGeneratorPanel({
               <Check size={14} />
               <span>{isKm ? 'បំប្លែង JSON ទៅជាឈុត 3D' : 'Build 3D Scenes from JSON'}</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Shared Storyboard Preview for Script Splitter & Offline Generator */}
+      {previewScenes.length > 0 && mode !== 'ai-bridge' && (
+        <div className="surface-inline-box">
+          <div className="section-header" style={{ marginBottom: 8 }}>
+            <strong style={{ fontSize: 13 }}>{formatPreviewSummary()}</strong>
+            <button
+              id="apply-story-scenes-btn"
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => void handleApplyScenes(previewScenes)}
+            >
+              <Check size={14} />
+              <span>{isKm ? 'អនុវត្តចូលគម្រោង' : 'Apply to Project'}</span>
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 120, overflowY: 'auto' }}>
+            {previewScenes.slice(0, 8).map((sc) => (
+              <div key={sc.id} style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                <strong>{sc.title}:</strong> {sc.notes}
+              </div>
+            ))}
+            {previewScenes.length > 8 && (
+              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                +{previewScenes.length - 8} {isKm ? 'ឈុតទៀត...' : 'more scenes...'}
+              </span>
+            )}
           </div>
         </div>
       )}

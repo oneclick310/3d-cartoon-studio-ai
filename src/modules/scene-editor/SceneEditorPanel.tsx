@@ -160,12 +160,22 @@ export function SceneEditorPanel({
             })}
           </div>
 
-          {scene.notes && (
-            <div className="surface-inline-box" style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-              <strong>{isKm ? 'ប៉ារ៉ូល/កំណត់ចំណាំ៖ ' : 'Script Note: '}</strong>
-              {scene.notes}
-            </div>
-          )}
+          <div className="control-row">
+            <span className="control-label">
+              {isKm ? 'ប៉ារ៉ូល / អត្ថបទឈុតនេះ (គ្មានដែនកំណត់)' : 'Scene Script / Subtitles (Unlimited)'}
+            </span>
+            <textarea
+              className="field-textarea"
+              style={{ minHeight: 62, fontSize: 13 }}
+              value={scene.notes}
+              placeholder={
+                isKm
+                  ? 'សរសេរ ឬ Paste ប៉ារ៉ូលសម្រាប់ឈុតនេះ (នឹងបង្ហាញជាអក្សររត់ពេលថតវីដេអូ)...'
+                  : 'Write or paste narration/dialogue for this scene...'
+              }
+              onChange={(e) => void updateActiveScene({ notes: e.target.value })}
+            />
+          </div>
         </>
       )}
 

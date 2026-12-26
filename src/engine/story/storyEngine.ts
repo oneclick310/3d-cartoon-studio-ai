@@ -546,3 +546,154 @@ export function parseExternalStoryJson(
     };
   });
 }
+
+
+function detectSceneMoodFromText(text: string): {
+  env: EnvironmentPresetId;
+  time: TimeOfDay;
+  action: ActorActionId;
+  expression: CharacterExpression;
+} {
+  const lower = text.toLowerCase();
+
+  let env: EnvironmentPresetId = 'cozy-village';
+  if (/ព្រៃ|ភ្នំ|ដើមឈើ|សត្វ|forest|jungle|woods/.test(lower)) {
+    env = 'magic-forest';
+  } else if (/ដេក|គេង|បន្ទប់|យល់សប្តិ|សុបិន|ពោះ|ផ្ទះ|bedroom|sleep|dream/.test(lower)) {
+    env = 'bedroom-studio';
+  } else if (/សមុទ្រ|ឆ្នេរ|ទន្លេ|ស្ទឹង|ទឹក|beach|sea|ocean|river/.test(lower)) {
+    env = 'sunny-beach';
+  } else if (/សាលា|រៀន|គ្រូ|សិស្ស|school|class|study/.test(lower)) {
+    env = 'classroom';
+  } else if (/វាល|សួន|ផ្កា|meadow|garden|flower|field/.test(lower)) {
+    env = 'sunny-meadow';
+  }
+
+  let time: TimeOfDay = 'day';
+  if (/យប់|ព្រះច័ន្ទ|ពេញបូរមី|ដេក|យល់សប្តិ|ផ្កាយ|night|moon|dream/.test(lower)) {
+    time = 'night';
+  } else if (/ព្រឹក|ថ្ងៃរះ|morning|sunrise|dawn/.test(lower)) {
+    time = 'morning';
+  } else if (/ល្ងាច|ថ្ងៃលិច|sunset|evening/.test(lower)) {
+    time = 'sunset';
+  }
+
+  let action: ActorActionId = 'talk';
+  if (/ដើរ|ដំណើរ|ទៅ|walk|travel|go/.test(lower)) action = 'walk';
+  else if (/រត់|ប្រញាប់|run|chase/.test(lower)) action = 'run';
+  else if (/លោត|អបអរ|សប្បាយ|jump|celebrate|cheer/.test(lower)) action = 'celebrate';
+  else if (/រាំ|ច្រៀង|dance|sing/.test(lower)) action = 'dance';
+  else if (/អង្គុយ|ដេក|គិត|sit|rest|think/.test(lower)) action = 'sit';
+  else if (/លា|សួស្តី|បក់|wave|hello|bye/.test(lower)) action = 'wave';
+
+  let expression: CharacterExpression = 'happy';
+  if (/ភ្ញាក់|អស្ចារ្យ|surpris|shock|wow/.test(lower)) expression = 'surprised';
+  else if (/យំ|សោក|ក្រៀម|កើតទុក្ខ|sad|cry|sorry/.test(lower)) expression = 'sad';
+  else if (/ខឹង|ក្តៅ|angry|mad/.test(lower)) expression = 'angry';
+  else if (/សប្បាយ|ល្អណាស់|ញញឹម|សើច|happy|great|joy|laugh/.test(lower)) expression = 'excited';
+  else if (/អៀន|shy/.test(lower)) expression = 'shy';
+
+  return { env, time, action, expression };
+}
+
+/**
+ * Splits an unlimited-length Khmer or English story (thousands to tens of thousands of words)
+ * into structured 3D cartoon scenes with smart environment, lighting, and subtitle assignment.
+ */
+export function splitLongStoryIntoScenes(params: {
+  fullText: string;
+  secPerScene: number;
+  cast: CharacterAsset[];
+  language: AppLanguage;
+}): SceneItem[] {
+  const { fullText, secPerScene, cast, language } = params;
+  const cleaned = fullText.trim();
+  if (!cleaned) return [];
+
+  // Split by double newlines first, then Khmer '។' or punctuation if blocks are long
+  const rawParagraphs = cleaned
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  const TARGET_CHARS_PER_SCENE = 260;
+
+  for (const para of rawParagraphs) {
+    if (para.length <= TARGET_CHARS_PER_SCENE) {
+      // Merge very short consecutive lines into one scene up to target size
+      const last = chunks[chunks.length - 1];
+      if (last && last.length + para.length + 1 <= TARGET_CHARS_PER_SCENE) {
+        chunks[chunks.length - 1] = `${last} ${para}`;
+      } else {
+        chunks.push(para);
+      }
+    } else {
+      // Split long paragraph by Khmer '។' or '.', '!', '?'
+      const sentences = para.split(/(?<=[។.!?])\s*/).filter(Boolean);
+      let buffer = '';
+      for (const sent of sentences) {
+        if (buffer && buffer.length + sent.length > TARGET_CHARS_PER_SCENE) {
+          chunks.push(buffer.trim());
+          buffer = sent;
+        } else {
+          buffer = buffer ? `${buffer} ${sent}` : sent;
+        }
+        // Safety split if a single unpunctuated block is huge
+        while (buffer.length > TARGET_CHARS_PER_SCENE * 1.6) {
+          chunks.push(buffer.slice(0, TARGET_CHARS_PER_SCENE).trim());
+          buffer = buffer.slice(TARGET_CHARS_PER_SCENE).trim();
+        }
+      }
+      if (buffer.trim()) chunks.push(buffer.trim());
+    }
+  }
+
+  const safeSec = Math.min(120, Math.max(10, secPerScene));
+  const scenesPerChapter = Math.max(1, Math.round(600 / safeSec));
+  const shots: CameraShotPreset[] = ['wide', 'medium', 'closeup', 'low-angle'];
+  const motions: CameraMotionPreset[] = ['static', 'zoom-in', 'pan-right', 'orbit-gentle'];
+
+  return chunks.map((chunk, idx) => {
+    const mood = detectSceneMoodFromText(chunk);
+    const chapterNum = Math.floor(idx / scenesPerChapter) + 1;
+    const chapterPrefix =
+      chunks.length > scenesPerChapter
+        ? language === 'km'
+          ? `ភាគ ${chapterNum} · `
+          : `Ch.${chapterNum} · `
+        : '';
+
+    const snippet = chunk.slice(0, 26).replace(/\s+/g, ' ');
+    const title =
+      language === 'km'
+        ? `${chapterPrefix}ឈុតទី ${idx + 1} — ${snippet}${chunk.length > 26 ? '…' : ''}`
+        : `${chapterPrefix}Scene ${idx + 1} — ${snippet}${chunk.length > 26 ? '…' : ''}`;
+
+    return {
+      id: makeStudioId('scene'),
+      order: idx + 1,
+      title,
+      durationSec: safeSec,
+      environmentPreset: mood.env,
+      timeOfDay: mood.time,
+      cameraShot: shots[idx % shots.length],
+      cameraMotion: motions[idx % motions.length],
+      bgmTrack: mood.time === 'night' ? 'gentle-lullaby' : 'happy-day',
+      bgmVolume: 0.3,
+      props: [],
+      actors: cast.slice(0, 4).map((char, cIdx) => ({
+        characterId: char.id,
+        x: Number(((cIdx - (Math.min(cast.length, 4) - 1) / 2) * 1.3).toFixed(2)),
+        y: 0,
+        z: cIdx % 2 === 0 ? 0.1 : -0.2,
+        rotY: Number((-(cIdx - 0.5) * 0.16).toFixed(2)),
+        scale: 1,
+        action: cIdx === 0 ? mood.action : 'idle',
+        expression: mood.expression,
+        keyframes: [],
+      })),
+      notes: chunk,
+    };
+  });
+}

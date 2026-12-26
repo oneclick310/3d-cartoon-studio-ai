@@ -69,7 +69,7 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
             className="field-input"
             type="text"
             required
-            maxLength={80}
+            maxLength={200}
             placeholder={t.fieldTitlePlaceholder}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -78,13 +78,18 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
         </div>
 
         <div className="field-group">
-          <label className="field-label" htmlFor="project-desc-input">
-            {t.fieldDesc}
-          </label>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label className="field-label" htmlFor="project-desc-input">
+              {t.fieldDesc}
+            </label>
+            <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+              {description.length.toLocaleString()} {t.fieldTitle.includes('រឿង') ? 'តួអក្សរ (គ្មានដែនកំណត់)' : 'chars (unlimited)'}
+            </span>
+          </div>
           <textarea
             id="project-desc-input"
             className="field-textarea"
-            maxLength={240}
+            style={{ minHeight: 130, maxHeight: 280 }}
             placeholder={t.fieldDescPlaceholder}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
