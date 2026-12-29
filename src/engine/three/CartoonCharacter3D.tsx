@@ -44,7 +44,10 @@ export function CartoonCharacter3D({
   const rightEyeRef = useRef<THREE.Group>(null);
   const earsRef = useRef<THREE.Group>(null);
 
-  const phaseOffset = useRef(Math.random() * Math.PI * 2);
+  // Deterministic phase offset derived from config to keep render pure
+  const phaseOffset =
+    (config.headScale * 3.1 + config.bodyWidth * 2.3 + config.skinColor.charCodeAt(1) * 0.17) %
+    (Math.PI * 2);
   const activeExpression = expressionOverride ?? config.expression;
 
   useFrame((state) => {
@@ -52,7 +55,7 @@ export function CartoonCharacter3D({
     const t =
       typeof timelineSec === 'number'
         ? timelineSec
-        : state.clock.getElapsedTime() + phaseOffset.current;
+        : state.clock.getElapsedTime() + phaseOffset;
 
     let bounceY = Math.sin(t * 2.2) * 0.024;
     let torsoTiltX = 0;
@@ -255,10 +258,39 @@ export function CartoonCharacter3D({
       <group ref={torsoRef} position={[0, torsoY, 0]}>
         <mesh castShadow receiveShadow scale={[bodyW, 1, bodyW * 0.9]}>
           <capsuleGeometry args={[0.25, Math.max(0.14, torsoHeight - 0.28), 10, 18]} />
-          <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
+          <meshStandardMaterial
+            color={
+              config.species === 'parrot' || config.species === 'bird'
+                ? config.skinColor
+                : config.outfitPrimaryColor
+            }
+            roughness={0.62}
+          />
         </mesh>
 
-        {config.outfitStyle === 'overalls' && (
+        {/* Parrot & Bird bright chest belly patch + layered tail feathers */}
+        {(config.species === 'parrot' || config.species === 'bird') && (
+          <>
+            <mesh position={[0, -0.02, 0.14 * bodyW]} scale={[bodyW * 0.86, 0.92, bodyW * 0.72]} castShadow>
+              <sphereGeometry args={[0.22, 18, 16]} />
+              <meshStandardMaterial color={config.secondaryFurColor} roughness={0.58} />
+            </mesh>
+            {/* Tail feathers */}
+            <group position={[0, -0.18, -0.26 * bodyW]} rotation={[0.55, 0, 0]}>
+              {[-0.07, 0, 0.07].map((tx, idx) => (
+                <mesh key={idx} position={[tx, -0.05, -0.04]} rotation={[0.15, 0, tx * 1.4]} castShadow>
+                  <capsuleGeometry args={[0.042, 0.28, 6, 10]} />
+                  <meshStandardMaterial
+                    color={idx === 1 ? config.secondaryFurColor : config.skinColor}
+                    roughness={0.55}
+                  />
+                </mesh>
+              ))}
+            </group>
+          </>
+        )}
+
+        {config.species !== 'parrot' && config.species !== 'bird' && config.outfitStyle === 'overalls' && (
           <>
             <mesh position={[0, -0.08, 0]} castShadow scale={[bodyW * 1.03, 1, bodyW * 0.94]}>
               <cylinderGeometry args={[0.255, 0.27, torsoHeight * 0.55, 18]} />
@@ -277,14 +309,14 @@ export function CartoonCharacter3D({
           </>
         )}
 
-        {config.outfitStyle === 'dress-tunic' && (
+        {config.species !== 'parrot' && config.species !== 'bird' && config.outfitStyle === 'dress-tunic' && (
           <mesh position={[0, -0.14, 0]} castShadow receiveShadow scale={[bodyW, 1, bodyW * 0.95]}>
             <coneGeometry args={[0.37, 0.42, 22]} />
             <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
           </mesh>
         )}
 
-        {config.outfitStyle === 'hoodie' && (
+        {config.species !== 'parrot' && config.species !== 'bird' && config.outfitStyle === 'hoodie' && (
           <>
             <mesh position={[0, torsoHeight * 0.42, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
               <torusGeometry args={[0.17 * bodyW, 0.055, 12, 20]} />
@@ -297,7 +329,7 @@ export function CartoonCharacter3D({
           </>
         )}
 
-        {config.outfitStyle === 'explorer-vest' && (
+        {config.species !== 'parrot' && config.species !== 'bird' && config.outfitStyle === 'explorer-vest' && (
           <>
             {[-0.14 * bodyW, 0.14 * bodyW].map((vx, i) => (
               <mesh key={i} position={[vx, 0.02, 0.14 * bodyW]} castShadow>
@@ -312,7 +344,7 @@ export function CartoonCharacter3D({
           </>
         )}
 
-        {config.outfitStyle === 'tshirt-shorts' && (
+        {config.species !== 'parrot' && config.species !== 'bird' && config.outfitStyle === 'tshirt-shorts' && (
           <mesh position={[0, -0.16, 0]} castShadow scale={[bodyW * 1.02, 1, bodyW * 0.92]}>
             <cylinderGeometry args={[0.255, 0.265, 0.2, 18]} />
             <meshStandardMaterial color={config.outfitSecondaryColor} roughness={0.68} />
@@ -350,36 +382,86 @@ export function CartoonCharacter3D({
             <meshStandardMaterial color={config.skinColor} roughness={0.65} />
           </mesh>
         )}
+        {config.species === 'dog' && (
+          <mesh position={[0, -0.1, -0.27 * bodyW]} rotation={[0.9, 0, 0]} castShadow>
+            <capsuleGeometry args={[0.055, 0.24, 8, 12]} />
+            <meshStandardMaterial color={config.skinColor} roughness={0.65} />
+          </mesh>
+        )}
+        {config.species === 'fantasy' && (
+          <>
+            {/* Cute mini fairy/dragon wings */}
+            {[-1, 1].map((side) => (
+              <mesh
+                key={side}
+                position={[side * 0.24 * bodyW, 0.08, -0.26 * bodyW]}
+                rotation={[0.2, side * -0.45, side * 0.35]}
+                scale={[1.2, 0.9, 0.28]}
+                castShadow
+              >
+                <sphereGeometry args={[0.16, 14, 12]} />
+                <meshStandardMaterial
+                  color={config.secondaryFurColor}
+                  emissive={config.secondaryFurColor}
+                  emissiveIntensity={0.18}
+                  roughness={0.35}
+                />
+              </mesh>
+            ))}
+            <mesh position={[0, -0.12, -0.29 * bodyW]} rotation={[0.75, 0, 0]} castShadow>
+              <capsuleGeometry args={[0.05, 0.3, 8, 12]} />
+              <meshStandardMaterial color={config.skinColor} roughness={0.5} />
+            </mesh>
+          </>
+        )}
 
-        {/* ================= ARMS ================= */}
+        {/* ================= ARMS / WINGS ================= */}
         <group ref={leftArmRef} position={[-0.3 * bodyW, torsoHeight * 0.28, 0]} rotation={[0, 0, 0.24]}>
-          <mesh position={[0, -0.14, 0]} castShadow>
-            <capsuleGeometry args={[0.075, 0.2, 8, 12]} />
-            <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
-          </mesh>
-          <mesh position={[0, -0.3, 0]} castShadow>
-            <sphereGeometry args={[0.082, 14, 14]} />
-            <meshStandardMaterial
-              color={config.skinColor}
-              roughness={skinRoughness}
-              metalness={skinMetalness}
-            />
-          </mesh>
+          {config.species === 'parrot' || config.species === 'bird' ? (
+            <mesh position={[-0.04, -0.15, -0.02]} rotation={[0, 0, 0.16]} scale={[0.75, 1.2, 1.15]} castShadow>
+              <capsuleGeometry args={[0.1, 0.26, 8, 14]} />
+              <meshStandardMaterial color={config.skinColor} roughness={0.55} />
+            </mesh>
+          ) : (
+            <>
+              <mesh position={[0, -0.14, 0]} castShadow>
+                <capsuleGeometry args={[0.075, 0.2, 8, 12]} />
+                <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
+              </mesh>
+              <mesh position={[0, -0.3, 0]} castShadow>
+                <sphereGeometry args={[0.082, 14, 14]} />
+                <meshStandardMaterial
+                  color={config.skinColor}
+                  roughness={skinRoughness}
+                  metalness={skinMetalness}
+                />
+              </mesh>
+            </>
+          )}
         </group>
 
         <group ref={rightArmRef} position={[0.3 * bodyW, torsoHeight * 0.28, 0]} rotation={[0, 0, -0.24]}>
-          <mesh position={[0, -0.14, 0]} castShadow>
-            <capsuleGeometry args={[0.075, 0.2, 8, 12]} />
-            <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
-          </mesh>
-          <mesh position={[0, -0.3, 0]} castShadow>
-            <sphereGeometry args={[0.082, 14, 14]} />
-            <meshStandardMaterial
-              color={config.skinColor}
-              roughness={skinRoughness}
-              metalness={skinMetalness}
-            />
-          </mesh>
+          {config.species === 'parrot' || config.species === 'bird' ? (
+            <mesh position={[0.04, -0.15, -0.02]} rotation={[0, 0, -0.16]} scale={[0.75, 1.2, 1.15]} castShadow>
+              <capsuleGeometry args={[0.1, 0.26, 8, 14]} />
+              <meshStandardMaterial color={config.skinColor} roughness={0.55} />
+            </mesh>
+          ) : (
+            <>
+              <mesh position={[0, -0.14, 0]} castShadow>
+                <capsuleGeometry args={[0.075, 0.2, 8, 12]} />
+                <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
+              </mesh>
+              <mesh position={[0, -0.3, 0]} castShadow>
+                <sphereGeometry args={[0.082, 14, 14]} />
+                <meshStandardMaterial
+                  color={config.skinColor}
+                  roughness={skinRoughness}
+                  metalness={skinMetalness}
+                />
+              </mesh>
+            </>
+          )}
         </group>
       </group>
 
@@ -481,6 +563,84 @@ export function CartoonCharacter3D({
             </>
           )}
 
+          {config.species === 'parrot' && (
+            <>
+              {/* Adorable parrot feather crest on top of head */}
+              <mesh position={[0, 0.43, 0.04]} rotation={[-0.25, 0, 0]} castShadow>
+                <capsuleGeometry args={[0.045, 0.14, 6, 10]} />
+                <meshStandardMaterial color={config.skinColor} roughness={0.55} />
+              </mesh>
+              <mesh position={[-0.06, 0.4, -0.02]} rotation={[-0.35, 0, 0.28]} castShadow>
+                <capsuleGeometry args={[0.036, 0.11, 6, 10]} />
+                <meshStandardMaterial color={config.secondaryFurColor} roughness={0.55} />
+              </mesh>
+              <mesh position={[0.06, 0.4, -0.02]} rotation={[-0.35, 0, -0.28]} castShadow>
+                <capsuleGeometry args={[0.036, 0.11, 6, 10]} />
+                <meshStandardMaterial color={config.secondaryFurColor} roughness={0.55} />
+              </mesh>
+            </>
+          )}
+
+          {config.species === 'bird' && (
+            <mesh position={[0, 0.42, 0.02]} rotation={[-0.2, 0, 0]} castShadow>
+              <coneGeometry args={[0.075, 0.18, 12]} />
+              <meshStandardMaterial color={config.skinColor} roughness={0.58} />
+            </mesh>
+          )}
+
+          {config.species === 'dog' && (
+            <>
+              {[-0.37, 0.37].map((ex, i) => (
+                <mesh
+                  key={i}
+                  position={[ex, 0.02, -0.02]}
+                  rotation={[0.08, 0, i === 0 ? 0.24 : -0.24]}
+                  castShadow
+                >
+                  <capsuleGeometry args={[0.09, 0.26, 8, 14]} />
+                  <meshStandardMaterial color={config.secondaryFurColor} roughness={0.68} />
+                </mesh>
+              ))}
+              <mesh position={[0, -0.08, 0.35]} scale={[1.25, 0.85, 0.9]}>
+                <sphereGeometry args={[0.125, 16, 14]} />
+                <meshStandardMaterial color={config.secondaryFurColor} roughness={0.65} />
+              </mesh>
+            </>
+          )}
+
+          {config.species === 'fantasy' && (
+            <>
+              {[-0.18, 0.18].map((hx, i) => (
+                <mesh
+                  key={i}
+                  position={[hx, 0.38, 0.05]}
+                  rotation={[0.2, 0, i === 0 ? 0.25 : -0.25]}
+                  castShadow
+                >
+                  <coneGeometry args={[0.065, 0.22, 12]} />
+                  <meshStandardMaterial
+                    color="#FFD257"
+                    emissive="#FFB830"
+                    emissiveIntensity={0.28}
+                    roughness={0.3}
+                    metalness={0.2}
+                  />
+                </mesh>
+              ))}
+              {[-0.38, 0.38].map((ex, i) => (
+                <mesh
+                  key={i}
+                  position={[ex, 0.04, -0.02]}
+                  rotation={[0, 0, i === 0 ? 0.55 : -0.55]}
+                  castShadow
+                >
+                  <coneGeometry args={[0.075, 0.2, 12]} />
+                  <meshStandardMaterial color={config.skinColor} roughness={0.5} />
+                </mesh>
+              ))}
+            </>
+          )}
+
           {config.species === 'robot' && (
             <>
               {[-0.4, 0.4].map((ex, i) => (
@@ -510,20 +670,53 @@ export function CartoonCharacter3D({
           )}
         </group>
 
-        {/* Nose */}
-        <mesh position={[0, -0.03, 0.39]}>
-          <sphereGeometry args={[config.species === 'bear' || config.species === 'cat' ? 0.04 : 0.03, 12, 12]} />
-          <meshStandardMaterial
-            color={
-              config.species === 'bear'
-                ? '#3A2820'
-                : config.species === 'cat' || config.species === 'bunny'
-                  ? '#FF8E9E'
-                  : config.skinColor
-            }
-            roughness={0.45}
-          />
-        </mesh>
+        {/* Nose or Curved Parrot/Bird Beak */}
+        {config.species === 'parrot' || config.species === 'bird' ? (
+          <group position={[0, -0.04, 0.39]}>
+            {/* Upper curved orange beak */}
+            <mesh position={[0, 0.01, 0.04]} rotation={[Math.PI / 2 + 0.22, 0, 0]} castShadow>
+              <coneGeometry args={[0.088, 0.19, 14]} />
+              <meshStandardMaterial
+                color={config.outfitPrimaryColor || '#FF8A2B'}
+                roughness={0.38}
+              />
+            </mesh>
+            {/* Lower beak piece */}
+            <mesh
+              position={[0, -0.045 - effectiveMouthOpen * 0.035, 0.015]}
+              rotation={[Math.PI / 2 - 0.15 + effectiveMouthOpen * 0.35, 0, 0]}
+              castShadow
+            >
+              <coneGeometry args={[0.06, 0.11, 12]} />
+              <meshStandardMaterial
+                color={config.outfitPrimaryColor || '#FF8A2B'}
+                roughness={0.42}
+              />
+            </mesh>
+          </group>
+        ) : (
+          <mesh position={[0, -0.03, 0.39]}>
+            <sphereGeometry
+              args={[
+                config.species === 'bear' || config.species === 'cat' || config.species === 'dog'
+                  ? 0.044
+                  : 0.03,
+                12,
+                12,
+              ]}
+            />
+            <meshStandardMaterial
+              color={
+                config.species === 'bear' || config.species === 'dog'
+                  ? '#3A2820'
+                  : config.species === 'cat' || config.species === 'bunny'
+                    ? '#FF8E9E'
+                    : config.skinColor
+              }
+              roughness={0.45}
+            />
+          </mesh>
+        )}
 
         {/* Eyes */}
         {[-0.145, 0.145].map((eyeX, idx) => (

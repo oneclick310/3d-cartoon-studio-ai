@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -7,13 +7,16 @@ import {
   Film,
   Frame,
   Globe,
+  LayoutGrid,
   Layers,
   Mic,
   Pause,
   PersonStanding,
   Play,
   RotateCcw,
+  Settings,
   SlidersHorizontal,
+  Sparkles,
   Trees,
   UserRound,
   Users,
@@ -22,10 +25,12 @@ import { useProjectStore } from '../store/useProjectStore';
 import { useCharacterStore } from '../store/useCharacterStore';
 import { useAudioStore } from '../store/useAudioStore';
 import { useTimelineStore } from '../store/useTimelineStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { studioAudioEngine } from '../engine/audio/AudioEngine';
 import { translations } from '../i18n/translations';
 import type { CartoonProject, StudioModuleId } from '../types/project';
 import { StageErrorBoundary } from './StageErrorBoundary';
+import { StarterStage3D } from '../engine/three/StarterStage3D';
 import { SceneEditorPanel } from '../modules/scene-editor/SceneEditorPanel';
 import { CharacterCreatorPanel } from '../modules/character-creator/CharacterCreatorPanel';
 import { CharacterLibraryPanel } from '../modules/character-library/CharacterLibraryPanel';
@@ -35,25 +40,25 @@ import { TimelineEditorPanel } from '../modules/timeline-editor/TimelineEditorPa
 import { AudioStudioPanel } from '../modules/audio-studio/AudioStudioPanel';
 import { StoryGeneratorPanel } from '../modules/story-generator/StoryGeneratorPanel';
 import { VideoExportPanel } from '../modules/export-studio/VideoExportPanel';
-
-const StarterStage3D = lazy(() =>
-  import('../engine/three/StarterStage3D').then((m) => ({ default: m.StarterStage3D }))
-);
+import { PromptsStudioPanel } from '../modules/prompts-studio/PromptsStudioPanel';
+import { StoryboardPanel } from '../modules/storyboard/StoryboardPanel';
 
 interface StudioShellProps {
   project: CartoonProject;
 }
 
 const MODULE_NAV_ITEMS: { id: StudioModuleId; icon: ReactNode }[] = [
-  { id: 'stage', icon: <Box size={18} /> },
-  { id: 'story', icon: <BookOpen size={18} /> },
-  { id: 'character', icon: <UserRound size={18} /> },
-  { id: 'library', icon: <Users size={18} /> },
-  { id: 'environment', icon: <Trees size={18} /> },
-  { id: 'animation', icon: <PersonStanding size={18} /> },
-  { id: 'audio', icon: <Mic size={18} /> },
-  { id: 'timeline', icon: <SlidersHorizontal size={18} /> },
-  { id: 'export', icon: <Film size={18} /> },
+  { id: 'story', icon: <BookOpen size={17} /> },
+  { id: 'character', icon: <UserRound size={17} /> },
+  { id: 'library', icon: <Users size={17} /> },
+  { id: 'stage', icon: <Box size={17} /> },
+  { id: 'prompts', icon: <Sparkles size={17} /> },
+  { id: 'storyboard', icon: <LayoutGrid size={17} /> },
+  { id: 'audio', icon: <Mic size={17} /> },
+  { id: 'timeline', icon: <SlidersHorizontal size={17} /> },
+  { id: 'environment', icon: <Trees size={17} /> },
+  { id: 'animation', icon: <PersonStanding size={17} /> },
+  { id: 'export', icon: <Film size={17} /> },
 ];
 
 export function StudioShell({ project }: StudioShellProps) {
@@ -70,9 +75,17 @@ export function StudioShell({ project }: StudioShellProps) {
     setLanguage,
   } = useProjectStore();
 
-  const { characters, draftConfig, draftName, previewLibraryCharId } = useCharacterStore();
+  const {
+    characters,
+    editingCharacterId,
+    draftConfig,
+    draftName,
+    previewLibraryCharId,
+    loadCharacterIntoCreator,
+  } = useCharacterStore();
   const { clips: allAudioClips } = useAudioStore();
   const { currentTimeSec, isPlaying, setPlaying, resetPlayhead } = useTimelineStore();
+  const { openSettings, updateSettings } = useSettingsStore();
 
   const t = translations[language];
   const [resetCamTick, setResetCamTick] = useState(0);
@@ -92,6 +105,15 @@ export function StudioShell({ project }: StudioShellProps) {
         .filter((c): c is NonNullable<typeof c> => Boolean(c)),
     [project.characterIds, characters]
   );
+
+  useEffect(() => {
+    if (!editingCharacterId) {
+      const lead = castCharacters.find((c) => c.sourceType === 'procedural' && c.procedural);
+      if (lead) {
+        loadCharacterIntoCreator(lead);
+      }
+    }
+  }, [editingCharacterId, castCharacters, loadCharacterIntoCreator]);
 
   const sceneAudioClips = useMemo(
     () => allAudioClips.filter((c) => c.sceneId === activeScene?.id),
@@ -158,9 +180,10 @@ export function StudioShell({ project }: StudioShellProps) {
               resetPlayhead();
               closeProject();
             }}
+            aria-label={t.backToDashboard}
           >
             <ArrowLeft size={15} />
-            <span>{t.backToDashboard}</span>
+            <span className="hide-xs">{t.backToDashboard}</span>
           </button>
           <div style={{ minWidth: 0 }}>
             <div className="brand-title" style={{ fontSize: 14.5 }}>
@@ -193,9 +216,22 @@ export function StudioShell({ project }: StudioShellProps) {
             {t.sceneLabel(activeSceneIndex + 1, project.scenes.length)}
           </span>
           <button
+            id="studio-settings-btn"
             type="button"
             className="btn btn-soft btn-sm"
-            onClick={() => setLanguage(language === 'km' ? 'en' : 'km')}
+            onClick={openSettings}
+            aria-label="Settings"
+          >
+            <Settings size={14} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={() => {
+              const next = language === 'km' ? 'en' : 'km';
+              setLanguage(next);
+              updateSettings({ language: next });
+            }}
             aria-label="Switch Language"
           >
             <Globe size={14} />
@@ -203,26 +239,11 @@ export function StudioShell({ project }: StudioShellProps) {
         </div>
       </header>
 
-      {/* Interactive 3D WebGL Touch Viewport */}
-      <div className="studio-viewport-area">
-        <StageErrorBoundary language={language}>
-          <Suspense
-            fallback={
-              <div
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--text-secondary)',
-                  fontWeight: 600,
-                }}
-              >
-                {language === 'km' ? 'កំពុងផ្ទុកឆាក 3D...' : 'Loading 3D Stage...'}
-              </div>
-            }
-          >
+      {/* Responsive Split Body (Stacked on iPhone/iPad portrait, Split on Desktop >= 1024px) */}
+      <div className="studio-workspace-split">
+        {/* Interactive 3D WebGL Touch Viewport */}
+        <div className="studio-viewport-area">
+          <StageErrorBoundary language={language}>
             {activeScene && (
               <StarterStage3D
                 mode={viewportMode}
@@ -239,112 +260,134 @@ export function StudioShell({ project }: StudioShellProps) {
                 onCanvasReady={setWebglCanvas}
               />
             )}
-          </Suspense>
-        </StageErrorBoundary>
+          </StageErrorBoundary>
 
-        {viewportMode === 'scene' && showFrameGuide && (
-          <div className="aspect-frame-guide">
-            <div className={`aspect-frame-box ${aspectFrameClass}`} />
-          </div>
-        )}
+          {viewportMode === 'scene' && showFrameGuide && (
+            <div className="aspect-frame-guide">
+              <div className={`aspect-frame-box ${aspectFrameClass}`} />
+            </div>
+          )}
 
-        <div className="viewport-overlay-top">
-          <span className="viewport-chip">
-            <Layers size={13} color="var(--accent-coral)" />
-            <span style={{ maxWidth: 210, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {viewportLabel}
+          <div className="viewport-overlay-top">
+            <span className="viewport-chip">
+              <Layers size={13} color="var(--accent-coral)" />
+              <span
+                style={{
+                  maxWidth: 210,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {viewportLabel}
+              </span>
             </span>
-          </span>
 
-          {viewportMode === 'scene' && (
+            {viewportMode === 'scene' && (
+              <button
+                type="button"
+                className="viewport-chip"
+                onClick={() => setShowFrameGuide((v) => !v)}
+              >
+                <Frame size={13} />
+                <span>{t.showFrameGuide}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="viewport-overlay-bottom">
+            <span className="viewport-chip" style={{ fontSize: 11.5 }}>
+              {t.touchHint}
+            </span>
             <button
               type="button"
               className="viewport-chip"
-              onClick={() => setShowFrameGuide((v) => !v)}
+              onClick={() => setResetCamTick((v) => v + 1)}
             >
-              <Frame size={13} />
-              <span>{t.showFrameGuide}</span>
+              <RotateCcw size={13} />
+              <span>{t.resetCamera}</span>
             </button>
+          </div>
+        </div>
+
+        {/* Context Drawer / Side Inspector — All 11 Studio Modules Live */}
+        <section className="studio-panel" aria-label={currentModuleMeta.label}>
+          <div className="panel-handle" aria-hidden="true" />
+
+          {activeModule === 'stage' && activeScene && (
+            <SceneEditorPanel
+              project={project}
+              scene={activeScene}
+              castCharacters={castCharacters}
+            />
           )}
-        </div>
 
-        <div className="viewport-overlay-bottom">
-          <span className="viewport-chip" style={{ fontSize: 11.5 }}>
-            {t.touchHint}
-          </span>
-          <button
-            type="button"
-            className="viewport-chip"
-            onClick={() => setResetCamTick((v) => v + 1)}
-          >
-            <RotateCcw size={13} />
-            <span>{t.resetCamera}</span>
-          </button>
-        </div>
+          {activeModule === 'story' && (
+            <StoryGeneratorPanel
+              project={project}
+              castCharacters={castCharacters}
+            />
+          )}
+
+          {activeModule === 'character' && (
+            <CharacterCreatorPanel webglCanvas={webglCanvas} />
+          )}
+
+          {activeModule === 'library' && <CharacterLibraryPanel />}
+
+          {activeModule === 'prompts' && activeScene && (
+            <PromptsStudioPanel project={project} scene={activeScene} />
+          )}
+
+          {activeModule === 'storyboard' && activeScene && (
+            <StoryboardPanel
+              project={project}
+              activeScene={activeScene}
+              webglCanvas={webglCanvas}
+            />
+          )}
+
+          {activeModule === 'environment' && activeScene && (
+            <EnvironmentCreatorPanel scene={activeScene} />
+          )}
+
+          {activeModule === 'animation' && activeScene && (
+            <AnimationStudioPanel
+              scene={activeScene}
+              castCharacters={castCharacters}
+            />
+          )}
+
+          {activeModule === 'audio' && activeScene && (
+            <AudioStudioPanel
+              project={project}
+              scene={activeScene}
+              castCharacters={castCharacters}
+              sceneClips={sceneAudioClips}
+            />
+          )}
+
+          {activeModule === 'timeline' && activeScene && (
+            <TimelineEditorPanel
+              project={project}
+              scene={activeScene}
+              castCharacters={castCharacters}
+              sceneAudioClips={sceneAudioClips}
+              onPlayWithAudio={handlePlaySceneWithAudio}
+              onStopAudio={handleStopSceneAudio}
+            />
+          )}
+
+          {activeModule === 'export' && activeScene && (
+            <VideoExportPanel
+              project={project}
+              activeScene={activeScene}
+              allAudioClips={allAudioClips}
+              webglCanvas={webglCanvas}
+            />
+          )}
+        </section>
       </div>
-
-      {/* Context Bottom Drawer — All 9 Studio Modules Live */}
-      <section className="studio-panel" aria-label={currentModuleMeta.label}>
-        <div className="panel-handle" aria-hidden="true" />
-
-        {activeModule === 'stage' && activeScene && (
-          <SceneEditorPanel
-            project={project}
-            scene={activeScene}
-            castCharacters={castCharacters}
-          />
-        )}
-
-        {activeModule === 'story' && (
-          <StoryGeneratorPanel
-            project={project}
-            castCharacters={castCharacters}
-          />
-        )}
-
-        {activeModule === 'character' && <CharacterCreatorPanel />}
-
-        {activeModule === 'library' && <CharacterLibraryPanel />}
-
-        {activeModule === 'environment' && activeScene && (
-          <EnvironmentCreatorPanel scene={activeScene} />
-        )}
-
-        {activeModule === 'animation' && activeScene && (
-          <AnimationStudioPanel
-            scene={activeScene}
-            castCharacters={castCharacters}
-          />
-        )}
-
-        {activeModule === 'audio' && activeScene && (
-          <AudioStudioPanel
-            scene={activeScene}
-            castCharacters={castCharacters}
-            sceneClips={sceneAudioClips}
-          />
-        )}
-
-        {activeModule === 'timeline' && activeScene && (
-          <TimelineEditorPanel
-            project={project}
-            scene={activeScene}
-            castCharacters={castCharacters}
-            sceneAudioClips={sceneAudioClips}
-            onPlayWithAudio={handlePlaySceneWithAudio}
-            onStopAudio={handleStopSceneAudio}
-          />
-        )}
-
-        {activeModule === 'export' && activeScene && (
-          <VideoExportPanel
-            project={project}
-            activeScene={activeScene}
-            allAudioClips={allAudioClips}
-            webglCanvas={webglCanvas}
-          />
-        )}
-      </section>
 
       {/* Scrollable Bottom Module Navigation */}
       <nav className="studio-bottom-nav" aria-label="Studio Modules">

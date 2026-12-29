@@ -1,32 +1,42 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import {
+  Copy,
   FileAudio,
+  Info,
+  MessageSquareText,
   Mic,
   Music,
   Play,
+  Plus,
   Sparkles,
   Square,
+  Subtitles,
   Trash2,
 } from 'lucide-react';
-import { useProjectStore } from '../../store/useProjectStore';
+import { makeStudioId, useProjectStore } from '../../store/useProjectStore';
 import { useAudioStore } from '../../store/useAudioStore';
 import { useTimelineStore } from '../../store/useTimelineStore';
 import { studioAudioEngine } from '../../engine/audio/AudioEngine';
-import type { CharacterAsset } from '../../types/character';
+import { buildProjectSrt } from '../../engine/prompts/promptEngine';
+import type { CharacterAsset, CharacterExpression } from '../../types/character';
 import type {
   BgmTrackId,
+  CartoonProject,
+  DialogueLine,
   SceneItem,
   StoredAudioClip,
   VoiceEffectId,
 } from '../../types/project';
 
 interface AudioStudioPanelProps {
+  project: CartoonProject;
   scene: SceneItem;
   castCharacters: CharacterAsset[];
   sceneClips: StoredAudioClip[];
 }
 
 export function AudioStudioPanel({
+  project,
   scene,
   castCharacters,
   sceneClips,
@@ -36,11 +46,15 @@ export function AudioStudioPanel({
   const { currentTimeSec } = useTimelineStore();
 
   const isKm = language === 'km';
-  const [subTab, setSubTab] = useState<'voice' | 'music'>('voice');
+  const [subTab, setSubTab] = useState<'dialogue' | 'voice' | 'music'>('dialogue');
   const [speakerId, setSpeakerId] = useState<string>(castCharacters[0]?.id ?? '');
   const [effect, setEffect] = useState<VoiceEffectId>('cute-kid');
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+
+  const [newLineCharId, setNewLineCharId] = useState<string>(castCharacters[0]?.id ?? '');
+  const [newLineKm, setNewLineKm] = useState('');
+  const [newLineEn, setNewLineEn] = useState('');
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -63,6 +77,63 @@ export function AudioStudioPanel({
     { id: 'adventure', label: isKm ? '🚀 ផ្សងព្រេង' : '🚀 Adventure' },
     { id: 'playful-mystery', label: isKm ? '🔍 អាថ៌កំបាំង' : '🔍 Mystery' },
   ];
+
+  const handleAddDialogueLine = async () => {
+    if (!newLineKm.trim() && !newLineEn.trim()) return;
+    const char = castCharacters.find((c) => c.id === newLineCharId);
+    const line: DialogueLine = {
+      id: makeStudioId('dlg'),
+      characterId: char?.id ?? null,
+      characterName: char?.name ?? (isKm ? 'អ្នកនិទានរឿង' : 'Narrator'),
+      textKm: newLineKm.trim(),
+      textEn: newLineEn.trim(),
+      emotion: 'happy',
+    };
+    const nextDialogue = [...scene.dialogue, line];
+    await updateActiveScene({
+      dialogue: nextDialogue,
+      notes: line.textKm || line.textEn,
+      subtitleText: line.textKm || line.textEn,
+    });
+    setNewLineKm('');
+    setNewLineEn('');
+    showToast(isKm ? 'បានបន្ថែមប៉ារ៉ូលសន្ទនា!' : 'Dialogue line added!');
+  };
+
+  const handleUpdateDialogueLine = async (
+    lineId: string,
+    partial: Partial<DialogueLine>
+  ) => {
+    const next = scene.dialogue.map((l) => (l.id === lineId ? { ...l, ...partial } : l));
+    await updateActiveScene({ dialogue: next });
+  };
+
+  const handleDeleteDialogueLine = async (lineId: string) => {
+    await updateActiveScene({
+      dialogue: scene.dialogue.filter((l) => l.id !== lineId),
+    });
+  };
+
+  const buildSceneVoiceScript = (targetScene: SceneItem): string => {
+    const parts = [`[SCENE ${targetScene.order}: ${targetScene.title} (${targetScene.durationSec}s)]`];
+    if (targetScene.narrationKm) parts.push(`Narration (KM): ${targetScene.narrationKm}`);
+    if (targetScene.narrationEn) parts.push(`Narration (EN): ${targetScene.narrationEn}`);
+    for (const d of targetScene.dialogue) {
+      parts.push(`${d.characterName} (${d.emotion}):`);
+      if (d.textKm) parts.push(`  KM: ${d.textKm}`);
+      if (d.textEn) parts.push(`  EN: ${d.textEn}`);
+    }
+    return parts.join('\n');
+  };
+
+  const copyScript = async (text: string, labelKm: string, labelEn: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(isKm ? labelKm : labelEn);
+    } catch {
+      showToast(isKm ? 'មិនអាចចម្លងបានទេ' : 'Clipboard blocked');
+    }
+  };
 
   const startRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -127,7 +198,7 @@ export function AudioStudioPanel({
       showToast(
         isKm
           ? 'សូមអនុញ្ញាតសិទ្ធិមីក្រូហ្វូនលើ Safari ជាមុនសិន'
-          : 'Please allow microphone access in Safari settings'
+          : 'Please allow microphone access in browser settings'
       );
     }
   };
@@ -166,26 +237,249 @@ export function AudioStudioPanel({
     <div className="creator-panel">
       <div className="pill-tabs" role="tablist">
         <button
+          id="audio-tab-dialogue"
+          type="button"
+          className={`pill-tab ${subTab === 'dialogue' ? 'active' : ''}`}
+          onClick={() => setSubTab('dialogue')}
+        >
+          <MessageSquareText size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+          {isKm
+            ? `ប៉ារ៉ូលខ្មែរ & Subtitles (${scene.dialogue.length})`
+            : `Khmer Dialogue & SRT (${scene.dialogue.length})`}
+        </button>
+        <button
+          id="audio-tab-voice"
           type="button"
           className={`pill-tab ${subTab === 'voice' ? 'active' : ''}`}
           onClick={() => setSubTab('voice')}
         >
           <Mic size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
-          {isKm ? `ថតសំឡេង & Lip-Sync (${sceneClips.length})` : `Voice & Lip-Sync (${sceneClips.length})`}
+          {isKm ? `ថតសំឡេង & Lip-Sync (${sceneClips.length})` : `Record Voice (${sceneClips.length})`}
         </button>
         <button
+          id="audio-tab-music"
           type="button"
           className={`pill-tab ${subTab === 'music' ? 'active' : ''}`}
           onClick={() => setSubTab('music')}
         >
           <Music size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
-          {isKm ? 'ភ្លេង & SFX ឥតគិតថ្លៃ' : 'Free BGM & SFX'}
+          {isKm ? 'ភ្លេង & SFX' : 'BGM & SFX'}
         </button>
       </div>
 
-      {subTab === 'voice' ? (
+      {subTab === 'dialogue' && (
         <div className="creator-controls">
-          {/* Speaker + Record Row */}
+          {/* Honest Khmer TTS Status Notice */}
+          <div
+            className="surface-inline-box"
+            style={{
+              display: 'flex',
+              gap: 8,
+              alignItems: 'flex-start',
+              background: 'var(--accent-sky-soft)',
+              borderColor: 'rgba(37,137,245,0.22)',
+              fontSize: 11.5,
+              color: '#164f8a',
+            }}
+          >
+            <Info size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              {isKm
+                ? 'សម្គាល់ស្មោះត្រង់៖ មិនទាន់ភ្ជាប់ម៉ាស៊ីន Khmer Neural TTS ទេ។ អ្នកអាចកែ និងចម្លងអត្ថបទខ្មែរ-អង់គ្លេសខាងក្រោម, នាំចេញឯកសារអក្សររត់ .SRT ឬចូលផ្ទាំង "ថតសំឡេង" ដើម្បីថតសំឡេងខ្មែរផ្ទាល់ដោយមីក្រូហ្វូន (មាន Auto Lip-Sync)!'
+                : 'Honest TTS status: No external Khmer Neural TTS provider is configured. Edit & copy Khmer/English scripts below, export .SRT subtitles, or switch to "Record Voice" to record live Khmer voice-over with Auto Lip-Sync.'}
+            </span>
+          </div>
+
+          {/* Quick Copy Actions */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() =>
+                void copyScript(
+                  buildSceneVoiceScript(scene),
+                  `បានចម្លងអត្ថបទសំឡេងឈុតទី ${scene.order}!`,
+                  `Copied Scene ${scene.order} Voice Script!`
+                )
+              }
+            >
+              <Copy size={13} />
+              <span>{isKm ? 'ចម្លងប៉ារ៉ូលឈុតនេះ' : 'Copy Scene Script'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={() =>
+                void copyScript(
+                  project.scenes.map(buildSceneVoiceScript).join('\n\n'),
+                  'បានចម្លងប៉ារ៉ូលសំឡេងគ្រប់ឈុតទាំងអស់!',
+                  'Copied Full Project Voice Script!'
+                )
+              }
+            >
+              <Copy size={13} />
+              <span>{isKm ? 'ចម្លងប៉ារ៉ូលទាំងរឿង' : 'Copy All Scenes Script'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={() =>
+                void copyScript(
+                  buildProjectSrt(project, 'bilingual'),
+                  'បានចម្លងអក្សររត់ SRT!',
+                  'Copied Bilingual SRT Subtitles!'
+                )
+              }
+            >
+              <Subtitles size={13} />
+              <span>{isKm ? 'ចម្លង SRT Subtitles' : 'Copy SRT'}</span>
+            </button>
+          </div>
+
+          {/* Scene Narration KM & EN */}
+          <div className="form-grid-2">
+            <label className="control-row">
+              <span className="control-label">{isKm ? 'ការនិទានរឿង (ភាសាខ្មែរ)' : 'Narration (Khmer)'}</span>
+              <textarea
+                className="field-textarea"
+                style={{ minHeight: 54, fontSize: 13 }}
+                value={scene.narrationKm}
+                onChange={(e) =>
+                  void updateActiveScene({
+                    narrationKm: e.target.value,
+                    notes: e.target.value || scene.notes,
+                  })
+                }
+              />
+            </label>
+            <label className="control-row">
+              <span className="control-label">{isKm ? 'ការនិទានរឿង (English)' : 'Narration (English)'}</span>
+              <textarea
+                className="field-textarea"
+                style={{ minHeight: 54, fontSize: 12.5 }}
+                value={scene.narrationEn}
+                onChange={(e) => void updateActiveScene({ narrationEn: e.target.value })}
+              />
+            </label>
+          </div>
+
+          {/* Character-Specific Dialogue Lines */}
+          <div className="control-row">
+            <span className="control-label">
+              {isKm
+                ? `ការសន្ទនាតួអង្គក្នុងឈុតទី ${scene.order}`
+                : `Character Dialogue Lines — Scene ${scene.order}`}
+            </span>
+
+            {scene.dialogue.map((line) => (
+              <div
+                key={line.id}
+                className="surface-inline-box"
+                style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+              >
+                <div className="section-header">
+                  <strong style={{ fontSize: 12.5 }}>{line.characterName}</strong>
+                  <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                    <select
+                      className="mini-select"
+                      style={{ minHeight: 28, fontSize: 11.5 }}
+                      value={line.emotion}
+                      onChange={(e) =>
+                        void handleUpdateDialogueLine(line.id, {
+                          emotion: e.target.value as CharacterExpression,
+                        })
+                      }
+                    >
+                      {(['happy', 'excited', 'surprised', 'shy', 'sad', 'angry'] as const).map(
+                        (em) => (
+                          <option key={em} value={em}>
+                            {em}
+                          </option>
+                        )
+                      )}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn btn-danger-soft btn-icon"
+                      style={{ width: 28, height: 28 }}
+                      onClick={() => void handleDeleteDialogueLine(line.id)}
+                      aria-label="Delete dialogue line"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  className="field-input"
+                  style={{ minHeight: 34, fontSize: 13 }}
+                  placeholder="ប៉ារ៉ូលភាសាខ្មែរ..."
+                  value={line.textKm}
+                  onChange={(e) =>
+                    void handleUpdateDialogueLine(line.id, { textKm: e.target.value })
+                  }
+                />
+                <input
+                  type="text"
+                  className="field-input"
+                  style={{ minHeight: 32, fontSize: 12.5, color: 'var(--text-secondary)' }}
+                  placeholder="English dialogue..."
+                  value={line.textEn}
+                  onChange={(e) =>
+                    void handleUpdateDialogueLine(line.id, { textEn: e.target.value })
+                  }
+                />
+              </div>
+            ))}
+
+            {/* Add New Dialogue Line */}
+            <div className="surface-inline-box" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="creator-top-row">
+                <select
+                  className="mini-select"
+                  value={newLineCharId}
+                  onChange={(e) => setNewLineCharId(e.target.value)}
+                >
+                  {castCharacters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  <option value="">{isKm ? 'អ្នកនិទានរឿង' : 'Narrator'}</option>
+                </select>
+                <input
+                  type="text"
+                  className="field-input creator-name-input"
+                  placeholder={isKm ? 'បន្ថែមប៉ារ៉ូលខ្មែរ...' : 'Add Khmer dialogue line...'}
+                  value={newLineKm}
+                  onChange={(e) => setNewLineKm(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => void handleAddDialogueLine()}
+                >
+                  <Plus size={14} />
+                  <span>{isKm ? 'បន្ថែម' : 'Add'}</span>
+                </button>
+              </div>
+              <input
+                type="text"
+                className="field-input"
+                style={{ minHeight: 34, fontSize: 12.5 }}
+                placeholder={isKm ? 'ប៉ារ៉ូល English (ស្រេចចិត្ត)...' : 'English translation (optional)...'}
+                value={newLineEn}
+                onChange={(e) => setNewLineEn(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {subTab === 'voice' && (
+        <div className="creator-controls">
           <div className="section-header" style={{ flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               {isRecording ? (
@@ -207,7 +501,7 @@ export function AudioStudioPanel({
                   onClick={() => void startRecording()}
                 >
                   <Mic size={14} />
-                  <span>{isKm ? 'ថតសំឡេងខ្មែរ/ផ្ទាល់' : 'Record Voice'}</span>
+                  <span>{isKm ? 'ថតសំឡេងខ្មែរផ្ទាល់' : 'Record Voice'}</span>
                 </button>
               )}
 
@@ -217,7 +511,7 @@ export function AudioStudioPanel({
                 onClick={() => fileInputRef.current?.click()}
               >
                 <FileAudio size={14} />
-                <span>{isKm ? 'នាំចូល MP3/WAV' : 'Import Audio'}</span>
+                <span>{isKm ? 'Upload MP3/WAV' : 'Import Audio'}</span>
               </button>
               <input
                 ref={fileInputRef}
@@ -233,7 +527,6 @@ export function AudioStudioPanel({
             </span>
           </div>
 
-          {/* Assign Character for Auto Lip-Sync */}
           {castCharacters.length > 0 && (
             <div className="control-row">
               <span className="control-label">
@@ -254,7 +547,6 @@ export function AudioStudioPanel({
             </div>
           )}
 
-          {/* Voice Changer Preset */}
           <div className="control-row">
             <span className="control-label">
               {isKm ? 'បែបផែនប្តូរសំឡេងគំនូរជីវចល (Web Audio)' : 'Cartoon Voice Effect'}
@@ -273,7 +565,6 @@ export function AudioStudioPanel({
             </div>
           </div>
 
-          {/* Saved Clips List */}
           {sceneClips.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {sceneClips.map((clip) => (
@@ -323,7 +614,9 @@ export function AudioStudioPanel({
             </div>
           )}
         </div>
-      ) : (
+      )}
+
+      {subTab === 'music' && (
         <div className="creator-controls">
           <div className="control-row">
             <span className="control-label">

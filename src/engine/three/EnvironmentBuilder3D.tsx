@@ -16,7 +16,7 @@ interface EnvironmentBuilder3DProps {
   onSelectProp?: (propId: string) => void;
 }
 
-export const TIME_LIGHTING: Record<
+const TIME_LIGHTING: Record<
   TimeOfDay,
   {
     skyTint: string;

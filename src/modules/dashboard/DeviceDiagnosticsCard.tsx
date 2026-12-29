@@ -22,8 +22,14 @@ export function DeviceDiagnosticsCard({ t }: DeviceDiagnosticsCardProps) {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    void runDeviceDiagnostics().then((result) => {
+      if (active) setDiag(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (!diag) return null;
 

@@ -1,4 +1,13 @@
-export type CharacterSpecies = 'human' | 'bunny' | 'bear' | 'cat' | 'robot';
+export type CharacterSpecies =
+  | 'human'
+  | 'parrot'
+  | 'bird'
+  | 'cat'
+  | 'dog'
+  | 'bunny'
+  | 'bear'
+  | 'fantasy'
+  | 'robot';
 
 export type CharacterExpression =
   | 'happy'
@@ -51,12 +60,35 @@ export interface ProceduralCharacterConfig {
   hasBackpack: boolean;
 }
 
+/**
+ * Character Consistency Profile stored alongside the 3D config so every
+ * generated scene image prompt and image-to-video prompt keeps the exact same
+ * appearance, palette, clothing, proportions, and accessories across scenes.
+ */
+export interface CharacterConsistencyProfile {
+  ageAppearance: string;
+  personality: string;
+  bodyShape: string;
+  colorPalette: string[];
+  colorDescription: string;
+  clothing: string;
+  accessories: string;
+  facialFeatures: string;
+  voiceDescription: string;
+  backstory: string;
+  description: string;
+  masterPrompt: string;
+  referenceImageDataUrl?: string;
+  isLocked: boolean;
+}
+
 export interface CharacterAsset {
   id: string;
   name: string;
   role: string;
   sourceType: 'procedural' | 'glb';
   procedural?: ProceduralCharacterConfig;
+  profile?: CharacterConsistencyProfile;
   /** Stored only when sourceType === 'glb' (kept lightweight for iPhone RAM) */
   glbFileName?: string;
   glbSizeBytes?: number;

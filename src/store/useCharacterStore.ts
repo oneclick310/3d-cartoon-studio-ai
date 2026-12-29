@@ -1,21 +1,44 @@
 import { create } from 'zustand';
-import type { CharacterAsset, ProceduralCharacterConfig } from '../types/character';
+import type {
+  CharacterAsset,
+  CharacterConsistencyProfile,
+  ProceduralCharacterConfig,
+} from '../types/character';
+import { localStudioRepository } from '../storage/repository';
 import {
-  deleteCharacterById,
-  getAllCharacters,
-  saveCharacter,
-} from '../storage/db';
-import {
+  createBraveGreenParrotAsset,
   createStarterCharacters,
   DEFAULT_CHARACTER_CONFIG,
   generateRandomCharacterConfig,
+  KIKI_PARROT_ID,
 } from '../data/starterCharacters';
+import {
+  buildCharacterMasterPrompt,
+  DEFAULT_CARTOON_STYLE,
+  ensureCharacterProfile,
+} from '../engine/prompts/promptEngine';
 
 function makeCharId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `char-${crypto.randomUUID().slice(0, 8)}`;
   }
   return `char-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function createFreshDraftProfile(
+  name: string,
+  role: string,
+  config: ProceduralCharacterConfig
+): CharacterConsistencyProfile {
+  return ensureCharacterProfile({
+    id: 'draft',
+    name,
+    role,
+    sourceType: 'procedural',
+    procedural: config,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  });
 }
 
 interface CharacterStoreState {
@@ -27,6 +50,7 @@ interface CharacterStoreState {
   draftName: string;
   draftRole: string;
   draftConfig: ProceduralCharacterConfig;
+  draftProfile: CharacterConsistencyProfile;
 
   /** Character selected for preview inside Character Library */
   previewLibraryCharId: string | null;
@@ -37,39 +61,64 @@ interface CharacterStoreState {
   setDraftName: (name: string) => void;
   setDraftRole: (role: string) => void;
   updateDraftConfig: (partial: Partial<ProceduralCharacterConfig>) => void;
+  updateDraftProfile: (partial: Partial<CharacterConsistencyProfile>) => void;
+  rebuildDraftMasterPrompt: (visualStyle?: string) => void;
   randomizeDraft: () => void;
-  saveDraftCharacter: () => Promise<CharacterAsset>;
+  saveDraftCharacter: (visualStyle?: string) => Promise<CharacterAsset>;
+  toggleLockCharacter: (id: string) => Promise<boolean>;
   duplicateCharacter: (id: string) => Promise<void>;
   deleteCharacter: (id: string) => Promise<void>;
   importGlbCharacter: (file: File) => Promise<CharacterAsset>;
   setPreviewLibraryCharId: (id: string | null) => void;
 }
 
+const initialDraftConfig = { ...DEFAULT_CHARACTER_CONFIG };
+const initialDraftProfile = createFreshDraftProfile(
+  'តួអង្គថ្មី',
+  'តួអង្គដើម',
+  initialDraftConfig
+);
+
 export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
   characters: [],
   isLoaded: false,
   editingCharacterId: null,
   draftName: 'តួអង្គថ្មី',
-  draftRole: 'មិត្តភក្តិ',
-  draftConfig: { ...DEFAULT_CHARACTER_CONFIG },
+  draftRole: 'តួអង្គដើម',
+  draftConfig: initialDraftConfig,
+  draftProfile: initialDraftProfile,
   previewLibraryCharId: null,
 
   loadCharacters: async () => {
     try {
-      let list = await getAllCharacters();
-      const seededFlag = localStorage.getItem('3dcs-starter-chars-v1');
-      if (list.length === 0 && !seededFlag) {
+      let list = await localStudioRepository.listCharacters();
+      const seededV2 = localStorage.getItem('3dcs-starter-chars-v2');
+
+      if (list.length === 0 && !seededV2) {
         const starters = createStarterCharacters();
         for (const ch of starters) {
-          await saveCharacter(ch);
+          await localStudioRepository.saveCharacter(ch);
         }
-        localStorage.setItem('3dcs-starter-chars-v1', '1');
+        localStorage.setItem('3dcs-starter-chars-v2', '1');
         list = starters;
+      } else if (!seededV2 && !list.some((c) => c.id === KIKI_PARROT_ID)) {
+        // Ensure Kiki the Brave Green Parrot is available for existing v1 users
+        const kiki = createBraveGreenParrotAsset();
+        await localStudioRepository.saveCharacter(kiki);
+        localStorage.setItem('3dcs-starter-chars-v2', '1');
+        list = [kiki, ...list];
       }
+
+      // Normalize consistency profile on all loaded characters
+      const normalized = list.map((ch) => ({
+        ...ch,
+        profile: ensureCharacterProfile(ch),
+      }));
+
       set({
-        characters: list,
+        characters: normalized,
         isLoaded: true,
-        previewLibraryCharId: list[0]?.id ?? null,
+        previewLibraryCharId: normalized[0]?.id ?? null,
       });
     } catch {
       set({ characters: [], isLoaded: true });
@@ -77,21 +126,26 @@ export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
   },
 
   startNewCharacter: () => {
+    const cfg = generateRandomCharacterConfig();
+    const prof = createFreshDraftProfile('តួអង្គថ្មី', 'តួអង្គដើម', cfg);
     set({
       editingCharacterId: null,
       draftName: 'តួអង្គថ្មី',
       draftRole: 'តួអង្គដើម',
-      draftConfig: generateRandomCharacterConfig(),
+      draftConfig: cfg,
+      draftProfile: prof,
     });
   },
 
   loadCharacterIntoCreator: (char) => {
     if (char.sourceType !== 'procedural' || !char.procedural) return;
+    const prof = ensureCharacterProfile(char);
     set({
       editingCharacterId: char.id,
       draftName: char.name,
       draftRole: char.role,
       draftConfig: { ...char.procedural },
+      draftProfile: { ...prof, colorPalette: [...prof.colorPalette] },
     });
   },
 
@@ -99,58 +153,152 @@ export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
   setDraftRole: (role) => set({ draftRole: role }),
 
   updateDraftConfig: (partial) =>
-    set((state) => ({
-      draftConfig: { ...state.draftConfig, ...partial },
-    })),
-
-  randomizeDraft: () =>
-    set({
-      draftConfig: generateRandomCharacterConfig(),
+    set((state) => {
+      const nextConfig = { ...state.draftConfig, ...partial };
+      const nextPalette = Array.from(
+        new Set([
+          nextConfig.skinColor,
+          nextConfig.secondaryFurColor,
+          nextConfig.outfitPrimaryColor,
+          nextConfig.outfitSecondaryColor,
+        ])
+      );
+      return {
+        draftConfig: nextConfig,
+        draftProfile: {
+          ...state.draftProfile,
+          colorPalette: nextPalette,
+        },
+      };
     }),
 
-  saveDraftCharacter: async () => {
-    const { editingCharacterId, draftName, draftRole, draftConfig, characters } = get();
+  updateDraftProfile: (partial) =>
+    set((state) => ({
+      draftProfile: { ...state.draftProfile, ...partial },
+    })),
+
+  rebuildDraftMasterPrompt: (visualStyle = DEFAULT_CARTOON_STYLE) => {
+    const { editingCharacterId, draftName, draftRole, draftConfig, draftProfile } = get();
+    const tempAsset: CharacterAsset = {
+      id: editingCharacterId || 'new-char',
+      name: draftName.trim() || 'Character',
+      role: draftRole.trim() || 'Hero',
+      sourceType: 'procedural',
+      procedural: draftConfig,
+      profile: draftProfile,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    const masterPrompt = buildCharacterMasterPrompt(tempAsset, visualStyle);
+    set((state) => ({
+      draftProfile: { ...state.draftProfile, masterPrompt },
+    }));
+  },
+
+  randomizeDraft: () => {
+    const cfg = generateRandomCharacterConfig();
+    const { draftName, draftRole } = get();
+    set({
+      draftConfig: cfg,
+      draftProfile: createFreshDraftProfile(draftName, draftRole, cfg),
+    });
+  },
+
+  saveDraftCharacter: async (visualStyle = DEFAULT_CARTOON_STYLE) => {
+    const {
+      editingCharacterId,
+      draftName,
+      draftRole,
+      draftConfig,
+      draftProfile,
+      characters,
+    } = get();
     const now = Date.now();
     const existing = editingCharacterId
       ? characters.find((c) => c.id === editingCharacterId)
       : undefined;
 
+    const id = existing ? existing.id : makeCharId();
+    const cleanName = draftName.trim() || 'តួអង្គ 3D';
+    const cleanRole = draftRole.trim() || 'តួអង្គដើម';
+
     const asset: CharacterAsset = {
-      id: existing ? existing.id : makeCharId(),
-      name: draftName.trim() || 'តួអង្គ 3D',
-      role: draftRole.trim() || 'តួអង្គដើម',
+      id,
+      name: cleanName,
+      role: cleanRole,
       sourceType: 'procedural',
       procedural: { ...draftConfig },
+      profile: {
+        ...draftProfile,
+        colorPalette:
+          draftProfile.colorPalette.length > 0
+            ? [...draftProfile.colorPalette]
+            : [draftConfig.skinColor, draftConfig.secondaryFurColor, draftConfig.outfitPrimaryColor],
+      },
       createdAt: existing ? existing.createdAt : now,
       updatedAt: now,
     };
 
-    await saveCharacter(asset);
+    if (!asset.profile!.masterPrompt.trim()) {
+      asset.profile!.masterPrompt = buildCharacterMasterPrompt(asset, visualStyle);
+    }
+
+    await localStudioRepository.saveCharacter(asset);
     set((state) => {
       const others = state.characters.filter((c) => c.id !== asset.id);
       return {
         characters: [asset, ...others],
         editingCharacterId: asset.id,
+        draftProfile: { ...asset.profile! },
         previewLibraryCharId: asset.id,
       };
     });
     return asset;
   },
 
+  toggleLockCharacter: async (id) => {
+    const char = get().characters.find((c) => c.id === id);
+    if (!char) return false;
+    const prof = ensureCharacterProfile(char);
+    const nextLocked = !prof.isLocked;
+    const updated: CharacterAsset = {
+      ...char,
+      profile: { ...prof, isLocked: nextLocked },
+      updatedAt: Date.now(),
+    };
+    await localStudioRepository.saveCharacter(updated);
+    set((state) => ({
+      characters: state.characters.map((c) => (c.id === id ? updated : c)),
+      draftProfile:
+        state.editingCharacterId === id
+          ? { ...state.draftProfile, isLocked: nextLocked }
+          : state.draftProfile,
+    }));
+    return nextLocked;
+  },
+
   duplicateCharacter: async (id) => {
     const original = get().characters.find((c) => c.id === id);
     if (!original) return;
     const now = Date.now();
+    const prof = ensureCharacterProfile(original);
+    const copyId = makeCharId();
     const copy: CharacterAsset = {
       ...original,
-      id: makeCharId(),
+      id: copyId,
       name: `${original.name} (Copy)`,
       procedural: original.procedural ? { ...original.procedural } : undefined,
+      profile: {
+        ...prof,
+        isLocked: false,
+        colorPalette: [...prof.colorPalette],
+      },
       glbBuffer: original.glbBuffer ? original.glbBuffer.slice(0) : undefined,
       createdAt: now,
       updatedAt: now,
     };
-    await saveCharacter(copy);
+    copy.profile!.masterPrompt = buildCharacterMasterPrompt(copy);
+    await localStudioRepository.saveCharacter(copy);
     set((state) => ({
       characters: [copy, ...state.characters],
       previewLibraryCharId: copy.id,
@@ -158,7 +306,7 @@ export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
   },
 
   deleteCharacter: async (id) => {
-    await deleteCharacterById(id);
+    await localStudioRepository.deleteCharacter(id);
     set((state) => {
       const remaining = state.characters.filter((c) => c.id !== id);
       return {
@@ -179,7 +327,6 @@ export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
       throw new Error('FILE_TOO_LARGE');
     }
     const buffer = await file.arrayBuffer();
-    // Validate GLB binary magic header ('glTF' = 0x46546C67)
     if (buffer.byteLength < 12) {
       throw new Error('INVALID_GLB');
     }
@@ -202,8 +349,9 @@ export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
       createdAt: now,
       updatedAt: now,
     };
+    asset.profile = ensureCharacterProfile(asset);
 
-    await saveCharacter(asset);
+    await localStudioRepository.saveCharacter(asset);
     set((state) => ({
       characters: [asset, ...state.characters],
       previewLibraryCharId: asset.id,

@@ -9,6 +9,8 @@ export type StudioModuleId =
   | 'story'
   | 'character'
   | 'library'
+  | 'prompts'
+  | 'storyboard'
   | 'environment'
   | 'animation'
   | 'audio'
@@ -27,6 +29,59 @@ export type TimeOfDay = 'morning' | 'day' | 'sunset' | 'night';
 
 export type CameraShotPreset = 'wide' | 'medium' | 'closeup' | 'low-angle';
 export type CameraMotionPreset = 'static' | 'zoom-in' | 'pan-right' | 'orbit-gentle';
+export type SceneTransitionType = 'cut' | 'fade' | 'dissolve' | 'wipe' | 'zoom';
+export type AnimationSpeed = 'slow' | 'normal' | 'dynamic';
+
+export type StoryGenre =
+  | 'adventure'
+  | 'comedy'
+  | 'fantasy'
+  | 'family'
+  | 'educational'
+  | 'animal-stories'
+  | 'friendship'
+  | 'moral-stories';
+
+export type TargetAudience = 'kids-3-6' | 'kids-7-10' | 'family' | 'youth';
+export type StoryStructure = 'three-act' | 'heros-journey' | 'fable-moral' | 'episodic';
+export type StoryOutputLanguage = 'km' | 'en' | 'bilingual';
+
+export type StorySectionKey =
+  | 'openingHook'
+  | 'introduction'
+  | 'mainConflict'
+  | 'excitingEvents'
+  | 'climax'
+  | 'ending'
+  | 'moralLesson';
+
+export interface BilingualText {
+  km: string;
+  en: string;
+}
+
+export interface ProjectStoryData {
+  idea: string;
+  titleKm: string;
+  titleEn: string;
+  genre: StoryGenre;
+  targetAudience: TargetAudience;
+  outputLanguage: StoryOutputLanguage;
+  durationMinutes: number;
+  structure: StoryStructure;
+  generatedBy: 'demo' | 'gemini' | 'openai-compatible' | 'manual';
+  sections: Record<StorySectionKey, BilingualText>;
+  updatedAt: number;
+}
+
+export interface DialogueLine {
+  id: string;
+  characterId: string | null;
+  characterName: string;
+  textKm: string;
+  textEn: string;
+  emotion: CharacterExpression;
+}
 
 export type PropTypeId =
   | 'cottage'
@@ -106,6 +161,20 @@ export interface StoredAudioClip extends SceneAudioClipMeta {
   blob: Blob;
 }
 
+export type UploadedMediaKind = 'image' | 'video' | 'audio';
+
+export interface UploadedMediaAsset {
+  id: string;
+  projectId: string;
+  sceneId: string;
+  kind: UploadedMediaKind;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  blob: Blob;
+  createdAt: number;
+}
+
 export interface RenderedSceneRecord {
   id: string; // `${projectId}:${sceneId}` or `${projectId}:full`
   projectId: string;
@@ -134,6 +203,26 @@ export interface SceneItem {
   props: ScenePropItem[];
   actors: SceneActorPlacement[];
   notes: string;
+  // Extended AI Production Fields (backward-compatible via normalizeScene)
+  location: string;
+  characterActions: string;
+  facialExpressions: string;
+  lighting: string;
+  background: string;
+  mood: string;
+  dialogue: DialogueLine[];
+  narrationKm: string;
+  narrationEn: string;
+  subtitleText: string;
+  imagePrompt: string;
+  imageNegativePrompt: string;
+  videoPrompt: string;
+  videoNegativePrompt: string;
+  transition: SceneTransitionType;
+  animationSpeed: AnimationSpeed;
+  environmentalMovement: string;
+  /** Optional captured 3D viewport snapshot (lightweight JPEG data URL) */
+  snapshotDataUrl?: string;
 }
 
 export interface CartoonProject {
@@ -145,8 +234,11 @@ export interface CartoonProject {
   resolution: VideoResolution;
   targetMinutes: number;
   accentColor: string;
+  visualStyle: string;
+  story?: ProjectStoryData;
   scenes: SceneItem[];
   characterIds: string[];
+  isSample?: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -157,6 +249,7 @@ export interface ProjectCreateInput {
   aspectRatio: AspectRatio;
   resolution: VideoResolution;
   targetMinutes: number;
+  visualStyle?: string;
 }
 
 export interface ProjectBackupPayload {
@@ -164,4 +257,23 @@ export interface ProjectBackupPayload {
   schemaVersion: number;
   exportedAt: number;
   project: CartoonProject;
+}
+
+export type AiProviderId = 'demo' | 'gemini' | 'openai-compatible';
+
+export interface StudioSettings {
+  language: AppLanguage;
+  defaultAspectRatio: AspectRatio;
+  defaultResolution: VideoResolution;
+  defaultVideoDuration: number;
+  defaultCartoonStyle: string;
+  aiProvider: AiProviderId;
+  /** Optional runtime key stored only in user's own browser storage; env vars supported too */
+  geminiApiKey: string;
+  geminiModel: string;
+  customApiBaseUrl: string;
+  customApiKey: string;
+  customApiModel: string;
+  exportIncludeNegativePrompts: boolean;
+  exportIncludeSubtitles: boolean;
 }

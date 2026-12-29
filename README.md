@@ -1,35 +1,37 @@
-# 3D Cartoon Studio AI 🎬✨
+# 3D Cartoon Studio AI 🎬🦜✨
 
-**ស្ទូឌីយោបង្កើតគំនូរជីវចល 3D លើ iPhone ដោយឥតគិតថ្លៃ ១០០% (Mobile-First PWA)**
+**ស្ទូឌីយោផលិតគំនូរជីវចល 3D AI ពេញលេញ (ភាសាខ្មែរ & English · Mobile-First PWA សម្រាប់ iPhone, iPad និងកុំព្យូទ័រ)**
 
-A free, open-source, mobile-first 3D cartoon animation creation studio designed for iPhone (iOS Safari / PWA), built with React, TypeScript, Three.js, React Three Fiber, WebGL, Web Audio API, MediaRecorder API, and IndexedDB.
+An end-to-end, beginner-friendly 3D cartoon story & video production web application built with React 19, TypeScript, Three.js, React Three Fiber, Web Audio API, MediaRecorder API, and IndexedDB — **100% free core with no paid API keys required**.
 
-## ម៉ូឌុលទាំង ១០ (All 10 Modules)
-1. **Dashboard** — គ្រប់គ្រងគម្រោងក្នុង IndexedDB, នាំចេញ/នាំចូល Backup (`.3dcs.json`), និងត្រួតពិនិត្យសមត្ថភាពឧបករណ៍
-2. **AI Story Generator** — បង្កើតសាច់រឿង ៥–១០ នាទី Offline (១០០% ឥតគិតថ្លៃ) + ស្ពាន AI Prompt → JSON
-3. **3D Character Creator** — បង្កើតតួអង្គ 3D ដើម (៥ ប្រភេទ, មុខ, សក់, សម្លៀកបំពាក់, គ្រឿងតុបតែង, ចលនាព្រិចភ្នែក)
-4. **Character Library** — ឃ្លាំងតួអង្គ 3D + នាំចូលគំរូ `.GLB` ឥតគិតថ្លៃ (CC0, ≤15MB)
-5. **3D Environment Creator** — ៦ ពិភព 3D, ៤ ពេលវេលា (ព្រឹក/ថ្ងៃ/ល្ងាច/យប់) និង ១០ វត្ថុតុបតែង
-6. **Scene Editor** — បំបែករឿងជាឈុតខ្លីៗ, ប្តូរទីតាំងតួអង្គ និងមុំ/ចលនាកាមេរ៉ា
-7. **Character Animation Studio** — ៩ ចលនារាងកាយ (ដើរ រត់ លោត បក់ដៃ រាំ អង្គុយ និយាយ អបអរ) + ទឹកមុខ ៦ បែប
-8. **Voice & Audio Studio** — ថតសំឡេងខ្មែរផ្ទាល់, ៥ បែបផែនប្តូរសំឡេងគំនូរជីវចល, **Auto Lip-Sync**, និងភ្លេង/SFX ឥតគិតថ្លៃ
-9. **Timeline Editor** — Playhead Scrubber, Keyframes និងខ្សែសំឡេង
-10. **Video Export Studio** — ថតវីដេអូ `16:9` / `9:16` / `1:1` (`720p` / `1080p`) ជា MP4/WebM តាមឈុត ឬផ្គុំរឿងទាំងមូល មានអក្សររត់
-
-## ដាក់ឱ្យដំណើរការដោយឥតគិតថ្លៃ (Free Deployment on iPhone)
-### ជម្រើសទី ១៖ Cloudflare Pages (ណែនាំ — ឥតគិតថ្លៃគ្មានដែនកំណត់ Bandwidth)
-1. ចូល https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**
-2. ជ្រើស Repository `3d-cartoon-studio-ai`
-3. Build command: `npm run build` • Output directory: `dist`
-4. ចុច **Save and Deploy** → បើក Link លើ Safari → ចុច **Share → Add to Home Screen**!
-
-### ជម្រើសទី ២៖ Vercel (ឥតគិតថ្លៃ)
-1. ចូល https://vercel.com/new → ភ្ជាប់ GitHub → ជ្រើស `3d-cartoon-studio-ai`
-2. ចុច **Deploy** (Vercel ស្គាល់ Vite ដោយស្វ័យប្រវត្តិ)។
+## មុខងារពេញលេញ (Complete Studio Modules)
+1. **Main Dashboard** — Welcome hub, KPI metrics (Total Projects, Completed Videos, Characters Library, Story Library), Production Progress bar, Recent Projects (Create, Rename, Open, Duplicate, Backup, Delete with confirmation), Character & Story previews, Quick Start Guide, and Device Diagnostics.
+2. **AI Story Generator (7 Sections)** — Supports 8 genres (Adventure, Comedy, Fantasy, Family, Educational, Animal Stories, Friendship, Moral Stories), target audience, 5–10 min duration, 4 story structures, Title Generator, bilingual Khmer & English output, individual section regeneration, clearly labeled Demo Mode vs connected AI adapter, unlimited long script splitter, and AI JSON bridge.
+3. **3D Character Creator & Character Consistency System** — Supports 9 species (Parrot, Bird, Human, Cat, Dog, Bunny, Bear, Fantasy Creature, Robot) with live 3D preview, full identity/consistency sheet (Character ID, appearance, color palette, clothing, accessories, facial features, voice, backstory, Reference Image capture/upload, Reusable Master Prompt) and **Design Lock** so character details never drift between scenes.
+4. **Character Reference Library** — Browse characters, lock/unlock designs, copy Master Prompts, add to cast, duplicate, delete, and import free `.GLB` 3D models (CC0, ≤15MB).
+5. **Scene Generator & Editor** — Scene number, title, location, time of day, actors, actions, facial expressions, camera angle & movement, lighting, background, mood, transitions, dialogue/narration, reordering, adding, deleting, and prompt regeneration.
+6. **Image Prompt & Image-to-Video Prompt Studio** — Automatically injects locked Character Consistency blocks into every scene's Image Prompt (with aspect ratio `16:9` / `9:16` / `1:1`, visual style, negative prompt) and Image-to-Video animation prompt (subject, facial, body, camera, environmental movement, speed, transition, duration, negative instructions) with one-click Copy buttons.
+7. **Visual Storyboard** — Scene cards with uploaded images or 3D snapshots, character lock badges, dialogue, prompt quick-copy, scene reordering, and an interactive Full Story Sequence Preview player.
+8. **Khmer Voice & Dialogue Studio** — Khmer & English character-specific dialogue lines, narration, `.SRT` subtitles, copyable voice scripts, honest Khmer TTS status notice, plus real microphone voice recording, 5 Web Audio cartoon voice effects, Auto Lip-Sync, procedural BGM, and SFX.
+9. **Video Production Workspace & 3D Timeline** — Honest Production Planner with real IndexedDB file uploads (Images, Video clips, Voice-over audio), live media previews, transitions, production progress, and 3D keyframe timeline.
+10. **Export Center & 3D Stage Video Recorder** — Export Story Scripts (`.txt` / printable PDF with Khmer font), Scene Lists (`.json`), Image Prompts (`.txt`), Video Prompts (`.txt`), Subtitles (`.srt`), Storyboards (PDF / offline `.html`), Uploaded Assets downloads, Project Backups (`.3dcs.json`), external video editor assembly guide (CapCut / iMovie / DaVinci Resolve), PLUS live on-device 3D WebGL stage MP4/WebM capture.
+11. **Settings & Modular AI Providers** — Language, default aspect ratio (`16:9`, `9:16`, `1:1`), default 3D cartoon style, default duration, modular AI Provider Adapters (Demo Mode, optional Gemini API via `VITE_GEMINI_API_KEY` or user settings, OpenAI-compatible endpoints) with honest status indicators, export preferences, and local data management.
+12. **Built-in Sample Project: "The Brave Green Parrot"** — Auto-seeded 8-scene (~6 min) bilingual adventure starring Kiki, a locked adorable green parrot with bright green feathers, yellow chest, small orange beak, and expressive large eyes.
 
 ## Local Development
 ```bash
 npm install
 npm run dev
+npm run lint
 npm run build
+npm run preview
 ```
+
+Optional environment variable (see `.env.example` — never required for core usage):
+```bash
+VITE_GEMINI_API_KEY=your_optional_free_tier_key
+```
+
+## Free Deployment for iPhone (PWA)
+1. **Cloudflare Pages** or **Vercel**: Connect the GitHub repo `oneclick310/3d-cartoon-studio-ai`, build command `npm run build`, output directory `dist`.
+2. Open the deployed HTTPS URL in **Safari on iPhone** → tap **Share → Add to Home Screen**.

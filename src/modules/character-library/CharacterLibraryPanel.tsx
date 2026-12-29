@@ -1,16 +1,22 @@
-import { useRef, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import {
   Box,
   Check,
   Copy,
   FileUp,
+  Lock,
   Pencil,
   Plus,
+  Sparkles,
   Trash2,
+  Unlock,
   UserPlus,
 } from 'lucide-react';
 import { useCharacterStore } from '../../store/useCharacterStore';
 import { useProjectStore } from '../../store/useProjectStore';
+import { buildCharacterMasterPrompt, ensureCharacterProfile } from '../../engine/prompts/promptEngine';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import type { CharacterAsset } from '../../types/character';
 
 export function CharacterLibraryPanel() {
   const {
@@ -19,6 +25,7 @@ export function CharacterLibraryPanel() {
     setPreviewLibraryCharId,
     loadCharacterIntoCreator,
     startNewCharacter,
+    toggleLockCharacter,
     duplicateCharacter,
     deleteCharacter,
     importGlbCharacter,
@@ -29,12 +36,14 @@ export function CharacterLibraryPanel() {
     projects,
     activeProjectId,
     toggleCharacterInActiveProject,
+    rebuildAllScenePrompts,
     setActiveModule,
     showToast,
   } = useProjectStore();
 
   const isKm = language === 'km';
   const glbInputRef = useRef<HTMLInputElement>(null);
+  const [pendingDeleteChar, setPendingDeleteChar] = useState<CharacterAsset | null>(null);
   const activeProject = projects.find((p) => p.id === activeProjectId);
   const castIds = activeProject?.characterIds ?? [];
 
@@ -75,16 +84,34 @@ export function CharacterLibraryPanel() {
       <div className="section-header" style={{ flexWrap: 'wrap' }}>
         <div>
           <h2 style={{ fontSize: 15, fontWeight: 700 }}>
-            {isKm ? `ឃ្លាំងតួអង្គ (${characters.length})` : `Character Library (${characters.length})`}
+            {isKm
+              ? `ឃ្លាំងតួអង្គយោង (${characters.length})`
+              : `Character Reference Library (${characters.length})`}
           </h2>
           <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             {isKm
-              ? `តួអង្គក្នុងរឿងនេះ៖ ${castIds.length} នាក់ • គាំទ្រ .GLB ឥតគិតថ្លៃ (CC0, ≤15MB)`
-              : `In this project cast: ${castIds.length} • Supports free CC0 .GLB (≤15MB)`}
+              ? `តួអង្គក្នុងរឿង៖ ${castIds.length} • ចាក់សោការរចនាដើម្បីរក្សាមុខមាត់ដូចគ្នាគ្រប់ឈុត`
+              : `In cast: ${castIds.length} • Lock designs for strict cross-scene consistency`}
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={async () => {
+              await rebuildAllScenePrompts(characters);
+              showToast(
+                isKm
+                  ? 'បាន Sync ការពិពណ៌នាតួអង្គចូលគ្រប់ Prompts ទាំងអស់!'
+                  : 'Synced all character consistency prompts across scenes!'
+              );
+            }}
+          >
+            <Sparkles size={13} />
+            <span>{isKm ? 'Sync គ្រប់ឈុត' : 'Sync Prompts'}</span>
+          </button>
+
           <button
             id="import-glb-btn"
             type="button"
@@ -121,58 +148,106 @@ export function CharacterLibraryPanel() {
         {characters.map((char) => {
           const isSelected = previewLibraryCharId === char.id;
           const isInCast = castIds.includes(char.id);
-          const accent =
-            char.procedural?.outfitPrimaryColor ?? '#2589F5';
+          const prof = ensureCharacterProfile(char);
+          const accent = char.procedural?.skinColor ?? '#2589F5';
 
           return (
             <div
               key={char.id}
               className={`library-char-card ${isSelected ? 'selected' : ''}`}
+              style={{ width: 236 }}
             >
               <button
                 type="button"
                 className="library-char-main"
                 onClick={() => setPreviewLibraryCharId(char.id)}
               >
-                <div
-                  className="library-avatar-dot"
-                  style={{ backgroundColor: accent }}
-                >
-                  {char.sourceType === 'glb' ? (
-                    <Box size={16} color="#fff" />
-                  ) : (
-                    <span>{char.name.slice(0, 1)}</span>
-                  )}
-                </div>
-                <div style={{ minWidth: 0, textAlign: 'left' }}>
+                {prof.referenceImageDataUrl ? (
+                  <img
+                    src={prof.referenceImageDataUrl}
+                    alt={char.name}
+                    className="library-avatar-dot"
+                    style={{ objectFit: 'cover' }}
+                  />
+                ) : (
+                  <div className="library-avatar-dot" style={{ backgroundColor: accent }}>
+                    {char.sourceType === 'glb' ? (
+                      <Box size={16} color="#fff" />
+                    ) : (
+                      <span>{char.name.slice(0, 1)}</span>
+                    )}
+                  </div>
+                )}
+                <div style={{ minWidth: 0, textAlign: 'left', flex: 1 }}>
                   <div className="library-char-name">{char.name}</div>
                   <div className="library-char-role">
                     {char.sourceType === 'glb'
                       ? `GLB · ${((char.glbSizeBytes ?? 0) / 1024).toFixed(0)} KB`
                       : char.role}
                   </div>
+                  <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                    {char.id}
+                  </div>
                 </div>
               </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {prof.colorPalette.slice(0, 4).map((hex, idx) => (
+                    <span
+                      key={`${char.id}-sw-${idx}`}
+                      style={{
+                        width: 14,
+                        height: 14,
+                        borderRadius: '50%',
+                        background: hex,
+                        border: '1px solid rgba(0,0,0,0.18)',
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className={`badge ${prof.isLocked ? 'badge-leaf' : 'badge-neutral'}`}
+                  style={{ cursor: 'pointer', fontSize: 10.5 }}
+                  onClick={async () => {
+                    const locked = await toggleLockCharacter(char.id);
+                    showToast(
+                      locked
+                        ? isKm
+                          ? `🔒 បានចាក់សោ "${char.name}"`
+                          : `🔒 Locked "${char.name}"`
+                        : isKm
+                          ? `🔓 បានដោះសោ "${char.name}"`
+                          : `🔓 Unlocked "${char.name}"`
+                    );
+                  }}
+                >
+                  {prof.isLocked ? <Lock size={10} /> : <Unlock size={10} />}
+                  <span>{prof.isLocked ? (isKm ? 'ចាក់សោ' : 'Locked') : isKm ? 'ដោះសោ' : 'Unlock'}</span>
+                </button>
+              </div>
 
               <div className="library-char-actions">
                 <button
                   type="button"
                   className={`btn btn-sm ${isInCast ? 'btn-primary' : 'btn-soft'}`}
-                  style={{ flex: 1, minHeight: 32, padding: '0 8px', fontSize: 12 }}
+                  style={{ flex: 1, minHeight: 30, padding: '0 8px', fontSize: 11.5 }}
                   onClick={async () => {
                     const added = await toggleCharacterInActiveProject(char.id);
                     showToast(
                       added
                         ? isKm
                           ? `បានដាក់ "${char.name}" ចូលឆាករឿង`
-                          : `Added "${char.name}" to project stage`
+                          : `Added "${char.name}" to project cast`
                         : isKm
                           ? `បានដក "${char.name}" ចេញពីរឿង`
                           : `Removed "${char.name}" from project`
                     );
                   }}
                 >
-                  {isInCast ? <Check size={13} /> : <UserPlus size={13} />}
+                  {isInCast ? <Check size={12} /> : <UserPlus size={12} />}
                   <span>
                     {isInCast
                       ? isKm
@@ -184,59 +259,85 @@ export function CharacterLibraryPanel() {
                   </span>
                 </button>
 
+                <button
+                  type="button"
+                  className="btn btn-soft btn-icon"
+                  style={{ width: 30, height: 30 }}
+                  title={isKm ? 'ចម្លង Master Prompt' : 'Copy Master Prompt'}
+                  onClick={async () => {
+                    const mp =
+                      prof.masterPrompt ||
+                      buildCharacterMasterPrompt(char, activeProject?.visualStyle);
+                    await navigator.clipboard.writeText(mp);
+                    showToast(isKm ? 'បានចម្លង Master Prompt!' : 'Master Prompt copied!');
+                  }}
+                >
+                  <Copy size={12} />
+                </button>
+
                 {char.sourceType === 'procedural' && (
                   <button
                     type="button"
                     className="btn btn-soft btn-icon"
-                    style={{ width: 32, height: 32 }}
+                    style={{ width: 30, height: 30 }}
                     title={isKm ? 'កែតួអង្គ' : 'Edit'}
                     onClick={() => {
                       loadCharacterIntoCreator(char);
                       setActiveModule('character');
                     }}
                   >
-                    <Pencil size={13} />
+                    <Pencil size={12} />
                   </button>
                 )}
 
                 <button
                   type="button"
                   className="btn btn-soft btn-icon"
-                  style={{ width: 32, height: 32 }}
-                  title={isKm ? 'ចម្លង' : 'Duplicate'}
+                  style={{ width: 30, height: 30 }}
+                  title={isKm ? 'ចម្លងតួអង្គ' : 'Duplicate'}
                   onClick={async () => {
                     await duplicateCharacter(char.id);
                     showToast(isKm ? 'បានចម្លងតួអង្គ' : 'Character duplicated');
                   }}
                 >
-                  <Copy size={13} />
+                  <Plus size={12} />
                 </button>
 
                 <button
                   type="button"
                   className="btn btn-danger-soft btn-icon"
-                  style={{ width: 32, height: 32 }}
+                  style={{ width: 30, height: 30 }}
                   title={isKm ? 'លុប' : 'Delete'}
-                  onClick={async () => {
-                    if (
-                      window.confirm(
-                        isKm
-                          ? `លុបតួអង្គ "${char.name}" ចេញពីឃ្លាំង?`
-                          : `Delete "${char.name}" from library?`
-                      )
-                    ) {
-                      await deleteCharacter(char.id);
-                      showToast(isKm ? 'បានលុបតួអង្គ' : 'Character deleted');
-                    }
-                  }}
+                  onClick={() => setPendingDeleteChar(char)}
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={12} />
                 </button>
               </div>
             </div>
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteChar)}
+        title={isKm ? 'បញ្ជាក់ការលុបតួអង្គ' : 'Delete Character'}
+        message={
+          pendingDeleteChar
+            ? isKm
+              ? `លុបតួអង្គ "${pendingDeleteChar.name}" ចេញពីឃ្លាំង?`
+              : `Delete "${pendingDeleteChar.name}" from library?`
+            : ''
+        }
+        confirmLabel={isKm ? 'លុប' : 'Delete'}
+        cancelLabel={isKm ? 'បោះបង់' : 'Cancel'}
+        onCancel={() => setPendingDeleteChar(null)}
+        onConfirm={async () => {
+          if (!pendingDeleteChar) return;
+          await deleteCharacter(pendingDeleteChar.id);
+          setPendingDeleteChar(null);
+          showToast(isKm ? 'បានលុបតួអង្គ' : 'Character deleted');
+        }}
+      />
     </div>
   );
 }

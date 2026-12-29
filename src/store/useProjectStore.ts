@@ -6,20 +6,29 @@ import type {
   CartoonProject,
   EnvironmentPresetId,
   ProjectCreateInput,
+  ProjectStoryData,
   PropTypeId,
   SceneActorPlacement,
   SceneItem,
   ScenePropItem,
   StudioModuleId,
+  UploadedMediaAsset,
 } from '../types/project';
+import type { CharacterAsset } from '../types/character';
+import { requestPersistentStorage } from '../storage/db';
+import { localStudioRepository } from '../storage/repository';
 import {
-  deleteProjectById,
-  getAllProjects,
-  requestPersistentStorage,
-  saveProject,
-} from '../storage/db';
+  buildSceneImagePrompt,
+  buildSceneVideoPrompt,
+  DEFAULT_CARTOON_STYLE,
+  getEnvironmentMeta,
+  getLightingDescription,
+  getSceneCharacters,
+} from '../engine/prompts/promptEngine';
+import { createBraveGreenParrotProject, SAMPLE_PARROT_PROJECT_ID } from '../data/sampleProject';
+import { KIKI_PARROT_ID } from '../data/starterCharacters';
 
-const CARD_COLORS = ['#F06548', '#2589F5', '#1EA66D', '#E69516', '#E05688', '#2E9CA6'];
+const CARD_COLORS = ['#1EA66D', '#F06548', '#2589F5', '#E69516', '#E05688', '#2E9CA6'];
 
 export function makeStudioId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -28,15 +37,19 @@ export function makeStudioId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/** Ensures legacy Phase 1/2 scenes loaded from IndexedDB have all Phase 3-6 defaults */
+/** Ensures legacy scenes loaded from IndexedDB have all AI production fields */
 export function normalizeScene(scene: Partial<SceneItem>, index: number): SceneItem {
+  const envPreset: EnvironmentPresetId = scene.environmentPreset ?? 'sunny-meadow';
+  const timeOfDay = scene.timeOfDay ?? 'day';
+  const envMeta = getEnvironmentMeta(envPreset);
+
   return {
     id: scene.id || makeStudioId('scene'),
     order: scene.order ?? index + 1,
     title: scene.title || `Scene ${index + 1}`,
-    durationSec: scene.durationSec ?? 20,
-    environmentPreset: scene.environmentPreset ?? 'sunny-meadow',
-    timeOfDay: scene.timeOfDay ?? 'day',
+    durationSec: scene.durationSec ?? 30,
+    environmentPreset: envPreset,
+    timeOfDay,
     cameraShot: scene.cameraShot ?? 'wide',
     cameraMotion: scene.cameraMotion ?? 'static',
     bgmTrack: scene.bgmTrack ?? 'happy-day',
@@ -44,14 +57,69 @@ export function normalizeScene(scene: Partial<SceneItem>, index: number): SceneI
     props: Array.isArray(scene.props) ? scene.props : [],
     actors: Array.isArray(scene.actors) ? scene.actors : [],
     notes: scene.notes ?? '',
+    location: scene.location || envMeta.location,
+    characterActions: scene.characterActions ?? '',
+    facialExpressions: scene.facialExpressions ?? '',
+    lighting: scene.lighting || getLightingDescription(timeOfDay),
+    background: scene.background || envMeta.background,
+    mood: scene.mood || 'heartwarming cinematic 3D cartoon',
+    dialogue: Array.isArray(scene.dialogue) ? scene.dialogue : [],
+    narrationKm: scene.narrationKm ?? scene.notes ?? '',
+    narrationEn: scene.narrationEn ?? '',
+    subtitleText: scene.subtitleText ?? scene.notes ?? '',
+    imagePrompt: scene.imagePrompt ?? '',
+    imageNegativePrompt: scene.imageNegativePrompt ?? '',
+    videoPrompt: scene.videoPrompt ?? '',
+    videoNegativePrompt: scene.videoNegativePrompt ?? '',
+    transition: scene.transition ?? 'dissolve',
+    animationSpeed: scene.animationSpeed ?? 'normal',
+    environmentalMovement: scene.environmentalMovement || envMeta.envMotion,
+    snapshotDataUrl: scene.snapshotDataUrl,
   };
 }
 
 function normalizeProject(proj: CartoonProject): CartoonProject {
   return {
     ...proj,
+    schemaVersion: proj.schemaVersion ?? 3,
+    visualStyle: proj.visualStyle || DEFAULT_CARTOON_STYLE,
     characterIds: Array.isArray(proj.characterIds) ? proj.characterIds : [],
     scenes: (proj.scenes ?? []).map((s, idx) => normalizeScene(s, idx)),
+  };
+}
+
+export function computeProjectProgress(
+  project: CartoonProject,
+  mediaAssets: UploadedMediaAsset[] = [],
+  audioSceneIds: Set<string> = new Set()
+): { percent: number; completedSteps: number; totalSteps: number } {
+  const totalSteps = 5;
+  let completed = 0;
+
+  if (project.story && (project.story.sections.openingHook.km || project.story.sections.openingHook.en)) {
+    completed += 1;
+  }
+  if (project.characterIds.length > 0) {
+    completed += 1;
+  }
+  if (project.scenes.length >= 2) {
+    completed += 1;
+  }
+  const hasPrompts = project.scenes.some((s) => s.imagePrompt.trim().length > 20 && s.videoPrompt.trim().length > 20);
+  if (hasPrompts) {
+    completed += 1;
+  }
+  const hasProductionAssets =
+    mediaAssets.some((a) => a.projectId === project.id) ||
+    project.scenes.some((s) => audioSceneIds.has(s.id) || Boolean(s.snapshotDataUrl));
+  if (hasProductionAssets) {
+    completed += 1;
+  }
+
+  return {
+    percent: Math.round((completed / totalSteps) * 100),
+    completedSteps: completed,
+    totalSteps,
   };
 }
 
@@ -87,19 +155,27 @@ interface ProjectStoreState {
   toastMessage: string | null;
 
   loadProjects: () => Promise<void>;
+  loadSampleProject: (openImmediately?: boolean) => Promise<CartoonProject>;
   createProject: (input: ProjectCreateInput) => Promise<CartoonProject>;
+  renameProject: (id: string, newTitle: string) => Promise<void>;
+  updateActiveProjectMeta: (partial: Partial<CartoonProject>) => Promise<void>;
+  updateProjectStory: (story: ProjectStoryData) => Promise<void>;
   duplicateProject: (id: string) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
   importProject: (project: CartoonProject) => Promise<void>;
-  openProject: (id: string) => void;
+  openProject: (id: string, initialModule?: StudioModuleId) => void;
   closeProject: () => void;
   selectScene: (sceneId: string) => void;
   setSelectedActorCharId: (charId: string | null) => void;
   setSelectedPropId: (propId: string | null) => void;
 
-  addSceneToActiveProject: () => Promise<void>;
+  addSceneToActiveProject: (characters?: CharacterAsset[]) => Promise<void>;
   deleteSceneFromActiveProject: (sceneId: string) => Promise<void>;
+  reorderSceneInActiveProject: (sceneId: string, direction: 'up' | 'down') => Promise<void>;
   updateActiveScene: (partial: Partial<SceneItem>) => Promise<void>;
+  updateSceneById: (sceneId: string, partial: Partial<SceneItem>) => Promise<void>;
+  regenerateScenePrompts: (sceneId: string, allCharacters: CharacterAsset[]) => Promise<void>;
+  rebuildAllScenePrompts: (allCharacters: CharacterAsset[]) => Promise<void>;
   replaceActiveProjectScenes: (scenes: SceneItem[], ensureCharIds?: string[]) => Promise<void>;
 
   addPropToActiveScene: (type: PropTypeId) => Promise<ScenePropItem | null>;
@@ -123,7 +199,7 @@ let toastTimer: number | null = null;
 
 export const useProjectStore = create<ProjectStoreState>((set, get) => {
   async function commitUpdatedProject(updated: CartoonProject) {
-    await saveProject(updated);
+    await localStudioRepository.saveProject(updated);
     set((state) => ({
       projects: state.projects.map((p) => (p.id === updated.id ? updated : p)),
     }));
@@ -158,7 +234,7 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
       set({ toastMessage: msg });
       toastTimer = window.setTimeout(() => {
         set({ toastMessage: null });
-      }, 2800);
+      }, 3000);
     },
 
     setLanguage: (lang) => {
@@ -171,12 +247,39 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
       set({ isLoading: true });
       try {
         await requestPersistentStorage();
-        const raw = await getAllProjects();
-        const list = raw.map(normalizeProject);
+        const raw = await localStudioRepository.listProjects();
+        let list = raw.map(normalizeProject);
+
+        const sampleSeeded = localStorage.getItem('3dcs-sample-parrot-seeded-v2');
+        if (!sampleSeeded && !list.some((p) => p.id === SAMPLE_PARROT_PROJECT_ID)) {
+          const sample = createBraveGreenParrotProject();
+          await localStudioRepository.saveProject(sample);
+          localStorage.setItem('3dcs-sample-parrot-seeded-v2', '1');
+          list = [sample, ...list];
+        }
+
         set({ projects: list, isLoading: false });
       } catch {
         set({ projects: [], isLoading: false });
       }
+    },
+
+    loadSampleProject: async (openImmediately = false) => {
+      const sample = createBraveGreenParrotProject();
+      await localStudioRepository.saveProject(sample);
+      set((state) => ({
+        projects: [sample, ...state.projects.filter((p) => p.id !== sample.id)],
+        ...(openImmediately
+          ? {
+              activeProjectId: sample.id,
+              activeSceneId: sample.scenes[0]?.id ?? null,
+              selectedActorCharId: sample.characterIds[0] ?? null,
+              selectedPropId: null,
+              activeModule: 'story' as StudioModuleId,
+            }
+          : {}),
+      }));
+      return sample;
     },
 
     createProject: async (input) => {
@@ -186,42 +289,78 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
           id: makeStudioId('scene'),
           order: 1,
           title: get().language === 'km' ? 'ឈុតទី ១ — បើកឆាក' : 'Scene 1 — Opening',
-          durationSec: 20,
+          durationSec: 30,
           environmentPreset: 'sunny-meadow',
-          timeOfDay: 'day',
+          timeOfDay: 'morning',
         },
         0
       );
 
+      const defaultChars = [KIKI_PARROT_ID, 'starter-bobo'];
       const project: CartoonProject = {
         id: makeStudioId('proj'),
-        schemaVersion: 2,
+        schemaVersion: 3,
         title: input.title.trim(),
         description: input.description.trim(),
         aspectRatio: input.aspectRatio,
         resolution: input.resolution,
         targetMinutes: input.targetMinutes,
         accentColor: CARD_COLORS[get().projects.length % CARD_COLORS.length],
+        visualStyle: input.visualStyle || DEFAULT_CARTOON_STYLE,
         scenes: [initialScene],
-        characterIds: ['starter-mali', 'starter-bobo'],
+        characterIds: defaultChars,
         createdAt: now,
         updatedAt: now,
       };
-      // Pre-place starter cast cleanly on Scene 1 so new users immediately see living characters
       project.scenes[0].actors = project.characterIds.map((cid, idx) =>
         buildDefaultActorPlacement(cid, idx, project.characterIds.length)
       );
 
-      await saveProject(project);
+      await localStudioRepository.saveProject(project);
       set((state) => ({
         projects: [project, ...state.projects],
         activeProjectId: project.id,
         activeSceneId: initialScene.id,
         selectedActorCharId: project.characterIds[0] ?? null,
         selectedPropId: null,
-        activeModule: 'stage',
+        activeModule: 'story',
       }));
       return project;
+    },
+
+    renameProject: async (id, newTitle) => {
+      const clean = newTitle.trim();
+      if (!clean) return;
+      const proj = get().projects.find((p) => p.id === id);
+      if (!proj) return;
+      const updated: CartoonProject = {
+        ...proj,
+        title: clean,
+        updatedAt: Date.now(),
+      };
+      await commitUpdatedProject(updated);
+    },
+
+    updateActiveProjectMeta: async (partial) => {
+      const found = getActiveProjectAndScene();
+      if (!found) return;
+      const updated: CartoonProject = {
+        ...found.project,
+        ...partial,
+        updatedAt: Date.now(),
+      };
+      await commitUpdatedProject(updated);
+    },
+
+    updateProjectStory: async (story) => {
+      const found = getActiveProjectAndScene();
+      if (!found) return;
+      const updated: CartoonProject = {
+        ...found.project,
+        story,
+        updatedAt: Date.now(),
+      };
+      await commitUpdatedProject(updated);
     },
 
     duplicateProject: async (id) => {
@@ -231,11 +370,13 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
       const copy: CartoonProject = {
         ...original,
         id: makeStudioId('proj'),
+        isSample: false,
         title: `${original.title} (Copy)`,
         scenes: original.scenes.map((s) => ({
           ...s,
           id: makeStudioId('scene'),
           props: s.props.map((pr) => ({ ...pr, id: makeStudioId('prop') })),
+          dialogue: s.dialogue.map((d) => ({ ...d, id: makeStudioId('dlg') })),
           actors: s.actors.map((ac) => ({
             ...ac,
             keyframes: ac.keyframes.map((kf) => ({ ...kf, id: makeStudioId('kf') })),
@@ -244,12 +385,12 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
         createdAt: now,
         updatedAt: now,
       };
-      await saveProject(copy);
+      await localStudioRepository.saveProject(copy);
       set((state) => ({ projects: [copy, ...state.projects] }));
     },
 
     deleteProject: async (id) => {
-      await deleteProjectById(id);
+      await localStudioRepository.deleteProject(id);
       set((state) => ({
         projects: state.projects.filter((p) => p.id !== id),
         activeProjectId: state.activeProjectId === id ? null : state.activeProjectId,
@@ -259,13 +400,13 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
 
     importProject: async (project) => {
       const normalized = normalizeProject(project);
-      await saveProject(normalized);
+      await localStudioRepository.saveProject(normalized);
       set((state) => ({
-        projects: [normalized, ...state.projects],
+        projects: [normalized, ...state.projects.filter((p) => p.id !== normalized.id)],
       }));
     },
 
-    openProject: (id) => {
+    openProject: (id, initialModule = 'stage') => {
       const proj = get().projects.find((p) => p.id === id);
       if (!proj) return;
       set({
@@ -273,7 +414,7 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
         activeSceneId: proj.scenes[0]?.id ?? null,
         selectedActorCharId: proj.characterIds[0] ?? null,
         selectedPropId: null,
-        activeModule: 'stage',
+        activeModule: initialModule,
       });
     },
 
@@ -297,7 +438,7 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
     setSelectedPropId: (propId) =>
       set({ selectedPropId: propId, selectedActorCharId: null }),
 
-    addSceneToActiveProject: async () => {
+    addSceneToActiveProject: async (characters = []) => {
       const found = getActiveProjectAndScene();
       if (!found) return;
       const { project } = found;
@@ -316,7 +457,7 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
           id: makeStudioId('scene'),
           order: nextNum,
           title: get().language === 'km' ? `ឈុតទី ${nextNum}` : `Scene ${nextNum}`,
-          durationSec: 20,
+          durationSec: 30,
           environmentPreset: presets[(nextNum - 1) % presets.length],
           actors: project.characterIds.map((cid, idx) =>
             buildDefaultActorPlacement(cid, idx, project.characterIds.length)
@@ -324,6 +465,21 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
         },
         nextNum - 1
       );
+
+      if (characters.length > 0) {
+        const scChars = getSceneCharacters(newScene, characters, project.characterIds);
+        const img = buildSceneImagePrompt({
+          scene: newScene,
+          characters: scChars,
+          aspectRatio: project.aspectRatio,
+          visualStyle: project.visualStyle,
+        });
+        const vid = buildSceneVideoPrompt({ scene: newScene, characters: scChars });
+        newScene.imagePrompt = img.prompt;
+        newScene.imageNegativePrompt = img.negativePrompt;
+        newScene.videoPrompt = vid.prompt;
+        newScene.videoNegativePrompt = vid.negativePrompt;
+      }
 
       const updated: CartoonProject = {
         ...project,
@@ -355,6 +511,27 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
       }));
     },
 
+    reorderSceneInActiveProject: async (sceneId, direction) => {
+      const found = getActiveProjectAndScene();
+      if (!found) return;
+      const { project } = found;
+      const idx = project.scenes.findIndex((s) => s.id === sceneId);
+      if (idx === -1) return;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= project.scenes.length) return;
+
+      const copy = [...project.scenes];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(targetIdx, 0, moved);
+      const renumbered = copy.map((s, i) => ({ ...s, order: i + 1 }));
+
+      await commitUpdatedProject({
+        ...project,
+        scenes: renumbered,
+        updatedAt: Date.now(),
+      });
+    },
+
     updateActiveScene: async (partial) => {
       const found = getActiveProjectAndScene();
       if (!found) return;
@@ -367,6 +544,81 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
         updatedAt: Date.now(),
       };
       await commitUpdatedProject(updated);
+    },
+
+    updateSceneById: async (sceneId, partial) => {
+      const found = getActiveProjectAndScene();
+      if (!found) return;
+      const { project } = found;
+      const updated: CartoonProject = {
+        ...project,
+        scenes: project.scenes.map((s) => (s.id === sceneId ? { ...s, ...partial } : s)),
+        updatedAt: Date.now(),
+      };
+      await commitUpdatedProject(updated);
+    },
+
+    regenerateScenePrompts: async (sceneId, allCharacters) => {
+      const found = getActiveProjectAndScene();
+      if (!found) return;
+      const { project } = found;
+      const target = project.scenes.find((s) => s.id === sceneId);
+      if (!target) return;
+
+      const scChars = getSceneCharacters(target, allCharacters, project.characterIds);
+      const img = buildSceneImagePrompt({
+        scene: target,
+        characters: scChars,
+        aspectRatio: project.aspectRatio,
+        visualStyle: project.visualStyle,
+      });
+      const vid = buildSceneVideoPrompt({ scene: target, characters: scChars });
+
+      const updated: CartoonProject = {
+        ...project,
+        scenes: project.scenes.map((s) =>
+          s.id === sceneId
+            ? {
+                ...s,
+                imagePrompt: img.prompt,
+                imageNegativePrompt: img.negativePrompt,
+                videoPrompt: vid.prompt,
+                videoNegativePrompt: vid.negativePrompt,
+              }
+            : s
+        ),
+        updatedAt: Date.now(),
+      };
+      await commitUpdatedProject(updated);
+    },
+
+    rebuildAllScenePrompts: async (allCharacters) => {
+      const found = getActiveProjectAndScene();
+      if (!found) return;
+      const { project } = found;
+      const rebuiltScenes = project.scenes.map((sc) => {
+        const scChars = getSceneCharacters(sc, allCharacters, project.characterIds);
+        const img = buildSceneImagePrompt({
+          scene: sc,
+          characters: scChars,
+          aspectRatio: project.aspectRatio,
+          visualStyle: project.visualStyle,
+        });
+        const vid = buildSceneVideoPrompt({ scene: sc, characters: scChars });
+        return {
+          ...sc,
+          imagePrompt: img.prompt,
+          imageNegativePrompt: img.negativePrompt,
+          videoPrompt: vid.prompt,
+          videoNegativePrompt: vid.negativePrompt,
+        };
+      });
+
+      await commitUpdatedProject({
+        ...project,
+        scenes: rebuiltScenes,
+        updatedAt: Date.now(),
+      });
     },
 
     replaceActiveProjectScenes: async (scenes, ensureCharIds) => {
@@ -562,7 +814,6 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
         ? project.characterIds.filter((id) => id !== characterId)
         : [...project.characterIds, characterId];
 
-      // Keep each scene's actors list synchronized cleanly
       const nextScenes = project.scenes.map((scene) => {
         if (exists) {
           return {

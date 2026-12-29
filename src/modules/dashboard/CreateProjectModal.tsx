@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { AspectRatio, ProjectCreateInput, VideoResolution } from '../../types/project';
 import type { TranslationSet } from '../../i18n/translations';
+import { useSettingsStore } from '../../store/useSettingsStore';
 
 interface CreateProjectModalProps {
   t: TranslationSet;
@@ -10,15 +11,18 @@ interface CreateProjectModalProps {
 }
 
 export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalProps) {
+  const { settings } = useSettingsStore();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [aspectRatio, setAspectRatio] = useState<AspectRatio>('16:9');
-  const [resolution, setResolution] = useState<VideoResolution>('720p');
-  const [targetMinutes, setTargetMinutes] = useState<number>(10);
+  const [aspectRatio, setAspectRatio] = useState<AspectRatio>(settings.defaultAspectRatio);
+  const [resolution, setResolution] = useState<VideoResolution>(settings.defaultResolution);
+  const [targetMinutes, setTargetMinutes] = useState<number>(settings.defaultVideoDuration);
   const [submitting, setSubmitting] = useState(false);
 
+  const isKm = t.fieldTitle.includes('រឿង');
+
   const formatDurationLabel = (mins: number) => {
-    if (mins < 60) return `${mins} min`;
+    if (mins < 60) return isKm ? `${mins} នាទី` : `${mins} min`;
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     return m === 0 ? `${h}h (${mins} min)` : `${h}h ${m}m (${mins} min)`;
@@ -35,6 +39,7 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
         aspectRatio,
         resolution,
         targetMinutes,
+        visualStyle: settings.defaultCartoonStyle,
       });
       onClose();
     } finally {
@@ -43,7 +48,12 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-new-project-title">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-new-project-title"
+    >
       <form className="modal-sheet" onSubmit={handleSubmit}>
         <div className="panel-handle" aria-hidden="true" />
         <div className="modal-header">
@@ -83,13 +93,13 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
               {t.fieldDesc}
             </label>
             <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-              {description.length.toLocaleString()} {t.fieldTitle.includes('រឿង') ? 'តួអក្សរ (គ្មានដែនកំណត់)' : 'chars (unlimited)'}
+              {description.length.toLocaleString()} {isKm ? 'តួអក្សរ' : 'chars'}
             </span>
           </div>
           <textarea
             id="project-desc-input"
             className="field-textarea"
-            style={{ minHeight: 130, maxHeight: 280 }}
+            style={{ minHeight: 96, maxHeight: 240 }}
             placeholder={t.fieldDescPlaceholder}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -147,11 +157,12 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
           </label>
           <div className="chip-grid" style={{ marginBottom: 4 }}>
             {[
+              { val: 5, label: '5m' },
+              { val: 6, label: '6m' },
+              { val: 8, label: '8m' },
               { val: 10, label: '10m' },
               { val: 30, label: '30m' },
               { val: 60, label: '1h' },
-              { val: 120, label: '2h' },
-              { val: 180, label: '3h' },
             ].map((preset) => (
               <button
                 key={preset.val}
@@ -168,16 +179,11 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
             type="range"
             min={5}
             max={180}
-            step={5}
+            step={1}
             value={targetMinutes}
             onChange={(e) => setTargetMinutes(Number(e.target.value))}
             style={{ width: '100%', accentColor: 'var(--accent-coral)' }}
           />
-          {targetMinutes >= 30 && (
-            <small style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-              💡 រឿងវែង (៣០ នាទី – ៣ ម៉ោង) នឹងត្រូវថតចេញជាភាគ (១០–១៥ នាទី/ភាគ) ដើម្បីការពារ RAM iPhone កុំឱ្យគាំង។
-            </small>
-          )}
         </div>
 
         <div className="modal-footer">

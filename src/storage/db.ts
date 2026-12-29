@@ -2,17 +2,19 @@ import type {
   CartoonProject,
   RenderedSceneRecord,
   StoredAudioClip,
+  UploadedMediaAsset,
 } from '../types/project';
 import type { CharacterAsset } from '../types/character';
 
 const DB_NAME = 'CartoonStudio3D_DB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const STORES = {
   PROJECTS: 'projects',
   CHARACTERS: 'characters',
   AUDIO_CLIPS: 'audioClips',
   RENDERED_SCENES: 'renderedScenes',
+  MEDIA_ASSETS: 'mediaAssets',
 } as const;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -43,6 +45,10 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORES.RENDERED_SCENES)) {
         db.createObjectStore(STORES.RENDERED_SCENES, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORES.MEDIA_ASSETS)) {
+        const mediaStore = db.createObjectStore(STORES.MEDIA_ASSETS, { keyPath: 'id' });
+        mediaStore.createIndex('projectId', 'projectId', { unique: false });
       }
     };
 
@@ -168,22 +174,25 @@ export async function deleteAudioClipById(id: string): Promise<void> {
 
 // ==================== RENDERED SCENES ====================
 
-export async function getRenderedScenesForProject(
-  projectId: string
-): Promise<RenderedSceneRecord[]> {
+export async function getAllRenderedScenes(): Promise<RenderedSceneRecord[]> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORES.RENDERED_SCENES, 'readonly');
     const req = tx.objectStore(STORES.RENDERED_SCENES).getAll();
     req.onsuccess = () => {
-      const items = ((req.result as RenderedSceneRecord[]) ?? []).filter(
-        (r) => r.projectId === projectId
-      );
+      const items = (req.result as RenderedSceneRecord[]) ?? [];
       items.sort((a, b) => b.createdAt - a.createdAt);
       resolve(items);
     };
     req.onerror = () => reject(req.error);
   });
+}
+
+export async function getRenderedScenesForProject(
+  projectId: string
+): Promise<RenderedSceneRecord[]> {
+  const all = await getAllRenderedScenes();
+  return all.filter((r) => r.projectId === projectId);
 }
 
 export async function saveRenderedScene(record: RenderedSceneRecord): Promise<void> {
@@ -201,6 +210,61 @@ export async function deleteRenderedSceneById(id: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORES.RENDERED_SCENES, 'readwrite');
     tx.objectStore(STORES.RENDERED_SCENES).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ==================== UPLOADED MEDIA ASSETS ====================
+
+export async function getAllMediaAssets(): Promise<UploadedMediaAsset[]> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.MEDIA_ASSETS, 'readonly');
+    const req = tx.objectStore(STORES.MEDIA_ASSETS).getAll();
+    req.onsuccess = () => {
+      const items = (req.result as UploadedMediaAsset[]) ?? [];
+      items.sort((a, b) => b.createdAt - a.createdAt);
+      resolve(items);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveMediaAsset(asset: UploadedMediaAsset): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.MEDIA_ASSETS, 'readwrite');
+    tx.objectStore(STORES.MEDIA_ASSETS).put(asset);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function deleteMediaAssetById(id: string): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.MEDIA_ASSETS, 'readwrite');
+    tx.objectStore(STORES.MEDIA_ASSETS).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function clearAllStudioData(): Promise<void> {
+  const db = await openDatabase();
+  const storeNames = [
+    STORES.PROJECTS,
+    STORES.CHARACTERS,
+    STORES.AUDIO_CLIPS,
+    STORES.RENDERED_SCENES,
+    STORES.MEDIA_ASSETS,
+  ];
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeNames, 'readwrite');
+    for (const name of storeNames) {
+      tx.objectStore(name).clear();
+    }
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
