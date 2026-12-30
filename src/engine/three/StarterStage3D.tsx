@@ -114,7 +114,10 @@ function resolveCameraShot(
   isKhmerNight: boolean
 ): { pos: [number, number, number]; target: [number, number, number] } {
   if (isKhmerNight && cameraShot === 'wide') {
-    return { pos: [0, 2.25, 7.15], target: [0, 1.32, -0.55] };
+    return { pos: [1.55, 2.35, 6.45], target: [-0.12, 1.28, -0.55] };
+  }
+  if (isKhmerNight && cameraShot === 'medium') {
+    return { pos: [1.25, 1.85, 4.35], target: [-0.1, 1.15, -0.25] };
   }
   return CAMERA_SHOTS[cameraShot] ?? CAMERA_SHOTS.wide;
 }
@@ -143,7 +146,7 @@ function CameraController({
 
   useEffect(() => {
     if (mode === 'character-creator' || mode === 'character-library') {
-      camera.position.set(0, 1.52, 3.85);
+      camera.position.set(0.65, 1.55, 3.75);
       if (controlsRef.current) {
         controlsRef.current.target.set(0, 1.06, 0);
         controlsRef.current.update();
@@ -168,13 +171,22 @@ function CameraController({
     const [bx, by, bz] = shot.pos;
 
     if (cameraMotion === 'zoom-in') {
-      camera.position.set(bx, by - progress * 0.22, bz - progress * 1.15);
+      camera.position.set(
+        bx * (1 - progress * 0.25),
+        by - progress * 0.2,
+        bz - progress * 1.15
+      );
     } else if (cameraMotion === 'pan-right') {
       camera.position.set(bx - 1.1 + progress * 2.2, by, bz);
     } else if (cameraMotion === 'orbit-gentle') {
-      const angle = (progress - 0.5) * 0.65;
-      const radius = Math.hypot(bx, bz);
-      camera.position.set(Math.sin(angle) * radius, by, Math.cos(angle) * radius);
+      const baseAngle = Math.atan2(bx, bz);
+      const angle = baseAngle - 0.22 + progress * 0.44;
+      const radius = Math.hypot(bx, bz) * (1 - progress * 0.14);
+      camera.position.set(
+        Math.sin(angle) * radius,
+        by - progress * 0.12,
+        Math.cos(angle) * radius
+      );
     }
     camera.lookAt(...shot.target);
   });
@@ -215,10 +227,16 @@ export function StarterStage3D({
 
   return (
     <Canvas
-      shadows
-      dpr={[1, 2]}
-      camera={{ position: [0, 2.35, 5.95], fov: 44 }}
-      gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
+      shadows="percentage"
+      dpr={[2, 2.5]}
+      camera={{ position: [1.55, 2.35, 6.45], fov: 42 }}
+      gl={{
+        antialias: true,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.06,
+      }}
       onCreated={({ gl }) => {
         onCanvasReady?.(gl.domElement);
       }}

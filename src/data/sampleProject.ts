@@ -713,7 +713,7 @@ export function createKhmerToonHorrorDemoProject(): CartoonProject {
       environmentPreset: 'khmer-funeral-village',
       timeOfDay: 'night',
       cameraShot: 'wide',
-      cameraMotion: 'zoom-in',
+      cameraMotion: 'orbit-gentle',
       bgmTrack: 'khmer-horror-drone',
       bgmVolume: 0.42,
       props: [],

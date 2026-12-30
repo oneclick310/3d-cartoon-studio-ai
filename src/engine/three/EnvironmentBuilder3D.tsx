@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Outlines } from '@react-three/drei';
+import { ContactShadows, Outlines } from '@react-three/drei';
 import * as THREE from 'three';
+import { getStudioTextures } from './proceduralTextures';
 import type {
   EnvironmentPresetId,
   PropTypeId,
@@ -128,7 +129,7 @@ const WORLD_PALETTE: Record<
 
 function ToonOutline({ enabled, thickness = 1.6 }: { enabled: boolean; thickness?: number }) {
   if (!enabled) return null;
-  return <Outlines thickness={Math.min(0.032, Math.max(0.014, thickness * 0.014))} color="#120F17" />;
+  return <Outlines thickness={Math.min(0.022, Math.max(0.01, thickness * 0.0095))} color="#120F17" />;
 }
 
 function FloatingCloud({ position, speed = 0.2 }: { position: [number, number, number]; speed?: number }) {
@@ -303,6 +304,8 @@ function PropMesh({
   foliageColor: string;
   isToon: boolean;
 }) {
+  const tex = useMemo(() => getStudioTextures(), []);
+
   switch (type) {
     case 'cottage':
       return (
@@ -337,59 +340,57 @@ function PropMesh({
         <group>
           {/* Tall Bamboo Pole */}
           <mesh position={[0, 1.65, 0]} castShadow>
-            <cylinderGeometry args={[0.042, 0.068, 3.3, 10]} />
-            <meshStandardMaterial color="#7C714A" roughness={0.85} />
-            <ToonOutline enabled={isToon} thickness={1.6} />
+            <cylinderGeometry args={[0.045, 0.072, 3.3, 14]} />
+            <meshStandardMaterial color="#8B7E52" roughness={0.62} />
+            <ToonOutline enabled={isToon} thickness={1.4} />
           </mesh>
           {/* Bamboo joint rings */}
           {[0.6, 1.25, 1.9, 2.55].map((jy, idx) => (
             <mesh key={idx} position={[0, jy, 0]}>
-              <cylinderGeometry args={[0.062, 0.062, 0.04, 10]} />
-              <meshStandardMaterial color="#584F32" roughness={0.9} />
+              <cylinderGeometry args={[0.066, 0.066, 0.045, 12]} />
+              <meshStandardMaterial color="#584F32" roughness={0.75} />
             </mesh>
           ))}
           {/* Top Crossbar */}
           <mesh position={[0, 3.05, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.025, 0.025, 0.56, 8]} />
-            <meshStandardMaterial color="#4B4638" roughness={0.85} />
+            <cylinderGeometry args={[0.025, 0.025, 0.56, 10]} />
+            <meshStandardMaterial color="#4B4638" roughness={0.7} />
             <ToonOutline enabled={isToon} thickness={1.2} />
           </mesh>
           {/* Left Horn Loudspeaker */}
           <group position={[-0.22, 3.08, 0]} rotation={[0, 0, 1.32]}>
             <mesh position={[0, 0.12, 0]} castShadow>
-              <coneGeometry args={[0.2, 0.36, 16, 1, false]} />
-              <meshStandardMaterial color="#D8DCE2" roughness={0.48} metalness={0.18} />
-              <ToonOutline enabled={isToon} thickness={1.8} />
+              <coneGeometry args={[0.21, 0.38, 22, 1, false]} />
+              <meshStandardMaterial color="#E2E6EC" roughness={0.32} metalness={0.38} />
+              <ToonOutline enabled={isToon} thickness={1.5} />
             </mesh>
             <mesh position={[0, -0.06, 0]}>
-              <cylinderGeometry args={[0.065, 0.07, 0.14, 12]} />
-              <meshStandardMaterial color="#5F6670" roughness={0.6} />
-              <ToonOutline enabled={isToon} thickness={1.3} />
+              <cylinderGeometry args={[0.068, 0.072, 0.15, 14]} />
+              <meshStandardMaterial color="#5F6670" roughness={0.45} metalness={0.45} />
+              <ToonOutline enabled={isToon} thickness={1.2} />
             </mesh>
-            {/* Dark inner speaker cone */}
-            <mesh position={[0, 0.28, 0]}>
-              <cylinderGeometry args={[0.14, 0.04, 0.05, 14]} />
-              <meshStandardMaterial color="#252830" roughness={0.8} />
+            <mesh position={[0, 0.29, 0]}>
+              <cylinderGeometry args={[0.14, 0.04, 0.05, 16]} />
+              <meshStandardMaterial color="#252830" roughness={0.7} />
             </mesh>
           </group>
           {/* Right Horn Loudspeaker */}
           <group position={[0.22, 3.08, 0]} rotation={[0, 0, -1.32]}>
             <mesh position={[0, 0.12, 0]} castShadow>
-              <coneGeometry args={[0.2, 0.36, 16, 1, false]} />
-              <meshStandardMaterial color="#D8DCE2" roughness={0.48} metalness={0.18} />
-              <ToonOutline enabled={isToon} thickness={1.8} />
+              <coneGeometry args={[0.21, 0.38, 22, 1, false]} />
+              <meshStandardMaterial color="#E2E6EC" roughness={0.32} metalness={0.38} />
+              <ToonOutline enabled={isToon} thickness={1.5} />
             </mesh>
             <mesh position={[0, -0.06, 0]}>
-              <cylinderGeometry args={[0.065, 0.07, 0.14, 12]} />
-              <meshStandardMaterial color="#5F6670" roughness={0.6} />
-              <ToonOutline enabled={isToon} thickness={1.3} />
+              <cylinderGeometry args={[0.068, 0.072, 0.15, 14]} />
+              <meshStandardMaterial color="#5F6670" roughness={0.45} metalness={0.45} />
+              <ToonOutline enabled={isToon} thickness={1.2} />
             </mesh>
-            <mesh position={[0, 0.28, 0]}>
-              <cylinderGeometry args={[0.14, 0.04, 0.05, 14]} />
-              <meshStandardMaterial color="#252830" roughness={0.8} />
+            <mesh position={[0, 0.29, 0]}>
+              <cylinderGeometry args={[0.14, 0.04, 0.05, 16]} />
+              <meshStandardMaterial color="#252830" roughness={0.7} />
             </mesh>
           </group>
-          {/* Hanging loudspeaker cable */}
           <mesh position={[0.06, 1.8, 0.04]}>
             <cylinderGeometry args={[0.008, 0.008, 2.5, 6]} />
             <meshStandardMaterial color="#18181D" />
@@ -400,81 +401,79 @@ function PropMesh({
     case 'khmer-coffin':
       return (
         <group>
-          {/* White & Black Draped Curtain Backdrop behind Coffin */}
+          {/* Pleated White & Black Draped Curtain Backdrop behind Coffin */}
           <mesh position={[0, 1.25, -0.58]} receiveShadow>
-            <boxGeometry args={[2.85, 2.45, 0.07]} />
-            <meshStandardMaterial color="#ECEBE5" roughness={0.9} />
-            <ToonOutline enabled={isToon} thickness={1.6} />
+            <boxGeometry args={[2.95, 2.45, 0.1]} />
+            <meshStandardMaterial map={tex.curtainFold} roughness={0.82} />
+            <ToonOutline enabled={isToon} thickness={1.4} />
           </mesh>
-          {/* Black mourning valance drape at top of curtain */}
-          <mesh position={[0, 2.34, -0.52]}>
-            <boxGeometry args={[2.88, 0.24, 0.08]} />
-            <meshStandardMaterial color="#17161E" roughness={0.88} />
-            <ToonOutline enabled={isToon} thickness={1.3} />
+          <mesh position={[0, 2.34, -0.5]}>
+            <boxGeometry args={[2.98, 0.24, 0.11]} />
+            <meshStandardMaterial color="#17161E" roughness={0.78} />
+            <ToonOutline enabled={isToon} thickness={1.2} />
           </mesh>
 
           {/* Coffin Pedestal Stand */}
           <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.9, 0.48, 0.86]} />
-            <meshStandardMaterial color="#F2EFE8" roughness={0.85} />
-            <ToonOutline enabled={isToon} thickness={1.7} />
-          </mesh>
-          {/* Gold base trim */}
-          <mesh position={[0, 0.5, 0]}>
-            <boxGeometry args={[1.98, 0.07, 0.92]} />
-            <meshStandardMaterial color="#D9A842" roughness={0.42} metalness={0.28} />
-            <ToonOutline enabled={isToon} thickness={1.3} />
-          </mesh>
-
-          {/* Ornate Red-Brown & Gold Khmer Coffin Body */}
-          <mesh position={[0, 0.82, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.82, 0.56, 0.74]} />
-            <meshStandardMaterial color="#6D2818" roughness={0.55} />
-            <ToonOutline enabled={isToon} thickness={2.0} />
-          </mesh>
-          {/* Stepped Gold Top Lid */}
-          <mesh position={[0, 1.15, 0]} castShadow>
-            <boxGeometry args={[1.94, 0.12, 0.82]} />
-            <meshStandardMaterial color="#D9A842" roughness={0.38} metalness={0.32} />
-            <ToonOutline enabled={isToon} thickness={1.7} />
-          </mesh>
-          <mesh position={[0, 1.26, 0]} castShadow>
-            <boxGeometry args={[1.55, 0.11, 0.62]} />
-            <meshStandardMaterial color="#87321D" roughness={0.5} />
+            <boxGeometry args={[1.92, 0.48, 0.88]} />
+            <meshStandardMaterial map={tex.curtainFold} color="#F2EFE8" roughness={0.72} />
             <ToonOutline enabled={isToon} thickness={1.5} />
           </mesh>
-          {/* 3 Golden Diamond Khmer Relief Plaques on front face */}
+          {/* Metallic Gold Base Trim */}
+          <mesh position={[0, 0.5, 0]} castShadow>
+            <boxGeometry args={[2.02, 0.08, 0.94]} />
+            <meshStandardMaterial color="#E6B64A" roughness={0.26} metalness={0.62} />
+            <ToonOutline enabled={isToon} thickness={1.2} />
+          </mesh>
+
+          {/* Ornate Textured Mahogany & Gold Khmer Coffin Body */}
+          <mesh position={[0, 0.82, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.82, 0.56, 0.74]} />
+            <meshStandardMaterial map={tex.woodPlank} color="#963922" roughness={0.42} metalness={0.12} />
+            <ToonOutline enabled={isToon} thickness={1.7} />
+          </mesh>
+          {/* Stepped Metallic Gold Top Lid */}
+          <mesh position={[0, 1.15, 0]} castShadow>
+            <boxGeometry args={[1.96, 0.12, 0.84]} />
+            <meshStandardMaterial color="#E8B94E" roughness={0.24} metalness={0.65} />
+            <ToonOutline enabled={isToon} thickness={1.5} />
+          </mesh>
+          <mesh position={[0, 1.26, 0]} castShadow>
+            <boxGeometry args={[1.56, 0.12, 0.64]} />
+            <meshStandardMaterial map={tex.woodPlank} color="#A63F26" roughness={0.38} metalness={0.14} />
+            <ToonOutline enabled={isToon} thickness={1.4} />
+          </mesh>
+          {/* 3 Raised Metallic Gold Diamond Khmer Relief Plaques */}
           {[-0.54, 0, 0.54].map((dx, i) => (
-            <mesh key={i} position={[dx, 0.82, 0.38]} rotation={[0, 0, Math.PI / 4]}>
-              <boxGeometry args={[0.24, 0.24, 0.03]} />
-              <meshStandardMaterial color="#E6B94E" roughness={0.35} metalness={0.3} />
-              <ToonOutline enabled={isToon} thickness={1.1} />
+            <mesh key={i} position={[dx, 0.82, 0.39]} rotation={[0, 0, Math.PI / 4]} castShadow>
+              <boxGeometry args={[0.25, 0.25, 0.05]} />
+              <meshStandardMaterial color="#F2C85B" roughness={0.22} metalness={0.68} />
+              <ToonOutline enabled={isToon} thickness={1.0} />
             </mesh>
           ))}
 
           {/* Small Front Offering Table with Portrait, Candles & Flower Vases */}
           <mesh position={[0, 0.3, 0.72]} castShadow receiveShadow>
             <boxGeometry args={[1.18, 0.58, 0.44]} />
-            <meshStandardMaterial color="#EAE7DF" roughness={0.85} />
-            <ToonOutline enabled={isToon} thickness={1.5} />
+            <meshStandardMaterial map={tex.curtainFold} color="#EAE7DF" roughness={0.76} />
+            <ToonOutline enabled={isToon} thickness={1.4} />
           </mesh>
           {/* Framed Elder Portrait */}
           <group position={[0, 0.76, 0.68]} rotation={[-0.12, 0, 0]}>
-            <mesh>
-              <boxGeometry args={[0.3, 0.36, 0.04]} />
-              <meshStandardMaterial color="#1D1A1C" roughness={0.7} />
-              <ToonOutline enabled={isToon} thickness={1.2} />
+            <mesh castShadow>
+              <boxGeometry args={[0.3, 0.36, 0.05]} />
+              <meshStandardMaterial color="#1D1A1C" roughness={0.45} metalness={0.25} />
+              <ToonOutline enabled={isToon} thickness={1.1} />
             </mesh>
-            <mesh position={[0, 0, 0.024]}>
+            <mesh position={[0, 0, 0.028]}>
               <planeGeometry args={[0.23, 0.29]} />
-              <meshStandardMaterial color="#CFCAC2" roughness={0.85} />
+              <meshStandardMaterial color="#CFCAC2" roughness={0.7} />
             </mesh>
-            {/* Simple portrait silhouette */}
-            <mesh position={[0, 0.04, 0.028]}>
-              <circleGeometry args={[0.055, 14]} />
+            <mesh position={[0, 0.04, 0.032]}>
+              <circleGeometry args={[0.055, 16]} />
               <meshBasicMaterial color="#4D4845" />
             </mesh>
-            <mesh position={[0, -0.08, 0.028]}>
+            <mesh position={[0, -0.08, 0.032]}>
               <planeGeometry args={[0.14, 0.1]} />
               <meshBasicMaterial color="#3A3634" />
             </mesh>
@@ -484,22 +483,22 @@ function PropMesh({
           <CandleFlame position={[-0.3, 0.59, 0.78]} />
           <CandleFlame position={[0.3, 0.59, 0.78]} />
 
-          {/* White Flower Vases flanking altar */}
+          {/* White Glossy Ceramic Flower Vases flanking altar */}
           {[-0.82, 0.82].map((vx, i) => (
             <group key={i} position={[vx, 0, 0.66]}>
-              <mesh position={[0, 0.26, 0]} castShadow>
-                <cylinderGeometry args={[0.08, 0.13, 0.52, 12]} />
-                <meshStandardMaterial color="#ECEBE6" roughness={0.55} />
-                <ToonOutline enabled={isToon} thickness={1.4} />
+              <mesh position={[0, 0.26, 0]} castShadow receiveShadow>
+                <cylinderGeometry args={[0.085, 0.135, 0.52, 18]} />
+                <meshStandardMaterial color="#F2F0EB" roughness={0.28} metalness={0.08} />
+                <ToonOutline enabled={isToon} thickness={1.3} />
               </mesh>
               <mesh position={[0, 0.62, 0]} castShadow>
-                <sphereGeometry args={[0.22, 12, 12]} />
-                <meshStandardMaterial color="#FFF4C2" roughness={0.78} />
-                <ToonOutline enabled={isToon} thickness={1.5} />
+                <sphereGeometry args={[0.22, 16, 16]} />
+                <meshStandardMaterial color="#FFF4C2" roughness={0.62} />
+                <ToonOutline enabled={isToon} thickness={1.3} />
               </mesh>
               <mesh position={[0.1, 0.7, 0.06]}>
-                <sphereGeometry args={[0.12, 10, 10]} />
-                <meshStandardMaterial color="#F2C84B" roughness={0.7} />
+                <sphereGeometry args={[0.12, 14, 14]} />
+                <meshStandardMaterial color="#F2C84B" roughness={0.55} />
               </mesh>
             </group>
           ))}
@@ -509,64 +508,62 @@ function PropMesh({
     case 'village-well':
       return (
         <group>
-          {/* Circular Stone/Concrete Well Ring */}
+          {/* Textured Circular Stone/Concrete Well Ring */}
           <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.72, 0.78, 0.84, 18]} />
-            <meshStandardMaterial color="#6D726B" roughness={0.92} />
-            <ToonOutline enabled={isToon} thickness={2.0} />
+            <cylinderGeometry args={[0.72, 0.78, 0.84, 24]} />
+            <meshStandardMaterial map={tex.stoneWell} roughness={0.86} />
+            <ToonOutline enabled={isToon} thickness={1.7} />
           </mesh>
-          {/* Top Well Rim */}
-          <mesh position={[0, 0.84, 0]}>
-            <torusGeometry args={[0.66, 0.08, 10, 20]} />
-            <meshStandardMaterial color="#80867D" roughness={0.9} />
-            <ToonOutline enabled={isToon} thickness={1.5} />
+          <mesh position={[0, 0.84, 0]} castShadow>
+            <torusGeometry args={[0.66, 0.08, 12, 24]} />
+            <meshStandardMaterial map={tex.stoneWell} color="#8D9389" roughness={0.82} />
+            <ToonOutline enabled={isToon} thickness={1.4} />
           </mesh>
-          {/* Dark Water Inside Well */}
+          {/* Reflective Dark Water Inside Well */}
           <mesh position={[0, 0.74, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.6, 18]} />
-            <meshStandardMaterial color="#111C26" roughness={0.22} metalness={0.35} />
+            <circleGeometry args={[0.6, 22]} />
+            <meshStandardMaterial color="#122130" roughness={0.14} metalness={0.55} />
           </mesh>
           {/* Wooden Support Posts */}
           {[-0.66, 0.66].map((px, i) => (
             <mesh key={i} position={[px, 1.38, 0]} castShadow>
-              <boxGeometry args={[0.11, 1.9, 0.11]} />
-              <meshStandardMaterial color="#5E432C" roughness={0.88} />
-              <ToonOutline enabled={isToon} thickness={1.6} />
+              <boxGeometry args={[0.12, 1.9, 0.12]} />
+              <meshStandardMaterial map={tex.woodPlank} color="#7A5639" roughness={0.78} />
+              <ToonOutline enabled={isToon} thickness={1.4} />
             </mesh>
           ))}
           {/* Small Pitched Wooden Roof */}
           <mesh position={[0, 2.38, 0.28]} rotation={[0.38, 0, 0]} castShadow>
-            <boxGeometry args={[1.82, 0.07, 0.92]} />
-            <meshStandardMaterial color="#5A4535" roughness={0.85} />
-            <ToonOutline enabled={isToon} thickness={1.7} />
+            <boxGeometry args={[1.82, 0.08, 0.92]} />
+            <meshStandardMaterial map={tex.woodPlank} color="#6E523F" roughness={0.78} />
+            <ToonOutline enabled={isToon} thickness={1.5} />
           </mesh>
           <mesh position={[0, 2.38, -0.28]} rotation={[-0.38, 0, 0]} castShadow>
-            <boxGeometry args={[1.82, 0.07, 0.92]} />
-            <meshStandardMaterial color="#4D3A2C" roughness={0.85} />
-            <ToonOutline enabled={isToon} thickness={1.7} />
+            <boxGeometry args={[1.82, 0.08, 0.92]} />
+            <meshStandardMaterial map={tex.woodPlank} color="#5D4433" roughness={0.78} />
+            <ToonOutline enabled={isToon} thickness={1.5} />
           </mesh>
-          {/* Glowing Hanging Bare Light Bulb under Well Roof */}
           <mesh position={[0, 2.08, 0]}>
             <cylinderGeometry args={[0.01, 0.01, 0.38, 6]} />
             <meshStandardMaterial color="#18181E" />
           </mesh>
           <mesh position={[0, 1.88, 0]}>
-            <sphereGeometry args={[0.08, 12, 12]} />
+            <sphereGeometry args={[0.085, 16, 16]} />
             <meshStandardMaterial
               color="#FFF6C8"
               emissive="#FFD45E"
-              emissiveIntensity={2.0}
-              roughness={0.2}
+              emissiveIntensity={2.2}
+              roughness={0.18}
             />
-            <ToonOutline enabled={isToon} thickness={1.2} />
+            <ToonOutline enabled={isToon} thickness={1.1} />
           </mesh>
           <pointLight position={[0, 1.75, 0.25]} color="#FFD678" intensity={1.75} distance={9} decay={0} />
           {/* Metal Water Bucket resting beside well */}
           <group position={[0.92, 0, 0.38]}>
-            <mesh position={[0, 0.2, 0]} castShadow>
-              <cylinderGeometry args={[0.17, 0.13, 0.38, 12]} />
-              <meshStandardMaterial color="#8A929C" roughness={0.55} metalness={0.35} />
-              <ToonOutline enabled={isToon} thickness={1.5} />
+            <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.17, 0.13, 0.38, 16]} />
+              <meshStandardMaterial color="#9BA4AE" roughness={0.35} metalness={0.62} />
+              <ToonOutline enabled={isToon} thickness={1.4} />
             </mesh>
           </group>
         </group>
@@ -575,7 +572,6 @@ function PropMesh({
     case 'stilt-house':
       return (
         <group>
-          {/* Wooden Stilt Columns */}
           {[
             [-0.95, -0.75],
             [0.95, -0.75],
@@ -583,43 +579,39 @@ function PropMesh({
             [0.95, 0.75],
           ].map(([sx, sz], i) => (
             <mesh key={i} position={[sx, 0.52, sz]} castShadow>
-              <cylinderGeometry args={[0.07, 0.08, 1.04, 8]} />
-              <meshStandardMaterial color="#4D3523" roughness={0.9} />
-              <ToonOutline enabled={isToon} thickness={1.5} />
+              <cylinderGeometry args={[0.075, 0.085, 1.04, 10]} />
+              <meshStandardMaterial map={tex.woodPlank} color="#5D402B" roughness={0.82} />
+              <ToonOutline enabled={isToon} thickness={1.4} />
             </mesh>
           ))}
-          {/* Elevated Wooden House Body */}
           <mesh position={[0, 1.68, 0]} castShadow receiveShadow>
             <boxGeometry args={[2.15, 1.32, 1.75]} />
-            <meshStandardMaterial color="#6A482F" roughness={0.88} />
-            <ToonOutline enabled={isToon} thickness={2.0} />
+            <meshStandardMaterial map={tex.woodPlank} color="#825A3C" roughness={0.78} />
+            <ToonOutline enabled={isToon} thickness={1.7} />
           </mesh>
-          {/* Pitched Khmer Gable Roof */}
           <mesh position={[0, 2.68, 0.5]} rotation={[0.52, 0, 0]} castShadow>
-            <boxGeometry args={[2.45, 0.09, 1.35]} />
-            <meshStandardMaterial color="#3D2A24" roughness={0.85} />
-            <ToonOutline enabled={isToon} thickness={1.8} />
+            <boxGeometry args={[2.45, 0.1, 1.35]} />
+            <meshStandardMaterial map={tex.woodPlank} color="#4A332C" roughness={0.76} />
+            <ToonOutline enabled={isToon} thickness={1.6} />
           </mesh>
           <mesh position={[0, 2.68, -0.5]} rotation={[-0.52, 0, 0]} castShadow>
-            <boxGeometry args={[2.45, 0.09, 1.35]} />
-            <meshStandardMaterial color="#35241F" roughness={0.85} />
-            <ToonOutline enabled={isToon} thickness={1.8} />
+            <boxGeometry args={[2.45, 0.1, 1.35]} />
+            <meshStandardMaterial map={tex.woodPlank} color="#402C26" roughness={0.76} />
+            <ToonOutline enabled={isToon} thickness={1.6} />
           </mesh>
-          {/* Warm Dim Interior Window */}
           <mesh position={[0.45, 1.72, 0.89]}>
             <boxGeometry args={[0.42, 0.44, 0.04]} />
             <meshStandardMaterial
               color="#FFE29A"
               emissive="#FFB347"
-              emissiveIntensity={isNight ? 0.95 : 0.15}
+              emissiveIntensity={isNight ? 1.1 : 0.15}
             />
-            <ToonOutline enabled={isToon} thickness={1.2} />
+            <ToonOutline enabled={isToon} thickness={1.1} />
           </mesh>
-          {/* Wooden Entry Ladder */}
           <mesh position={[-0.45, 0.56, 1.04]} rotation={[-0.42, 0, 0]} castShadow>
             <boxGeometry args={[0.42, 1.25, 0.08]} />
-            <meshStandardMaterial color="#5A3C26" roughness={0.9} />
-            <ToonOutline enabled={isToon} thickness={1.3} />
+            <meshStandardMaterial map={tex.woodPlank} color="#6E4A30" roughness={0.82} />
+            <ToonOutline enabled={isToon} thickness={1.2} />
           </mesh>
         </group>
       );
@@ -628,24 +620,24 @@ function PropMesh({
       return (
         <group>
           <mesh position={[0, 0.95, 0]} rotation={[0, 0, 0.08]} castShadow>
-            <cylinderGeometry args={[0.14, 0.28, 1.9, 10]} />
-            <meshStandardMaterial color="#3C2D24" roughness={0.92} />
-            <ToonOutline enabled={isToon} thickness={1.8} />
+            <cylinderGeometry args={[0.14, 0.28, 1.9, 12]} />
+            <meshStandardMaterial map={tex.woodPlank} color="#4C382B" roughness={0.88} />
+            <ToonOutline enabled={isToon} thickness={1.5} />
           </mesh>
           <mesh position={[-0.38, 1.95, 0.1]} castShadow>
-            <sphereGeometry args={[0.68, 12, 12]} />
-            <meshStandardMaterial color={foliageColor} roughness={0.88} />
-            <ToonOutline enabled={isToon} thickness={1.8} />
+            <sphereGeometry args={[0.68, 16, 16]} />
+            <meshStandardMaterial color={foliageColor} roughness={0.82} />
+            <ToonOutline enabled={isToon} thickness={1.5} />
           </mesh>
           <mesh position={[0.42, 2.08, -0.08]} castShadow>
-            <sphereGeometry args={[0.74, 12, 12]} />
-            <meshStandardMaterial color={foliageColor} roughness={0.88} />
-            <ToonOutline enabled={isToon} thickness={1.8} />
+            <sphereGeometry args={[0.74, 16, 16]} />
+            <meshStandardMaterial color={foliageColor} roughness={0.82} />
+            <ToonOutline enabled={isToon} thickness={1.5} />
           </mesh>
           <mesh position={[0.02, 2.45, 0.12]} castShadow>
-            <sphereGeometry args={[0.58, 12, 12]} />
-            <meshStandardMaterial color={foliageColor} roughness={0.88} />
-            <ToonOutline enabled={isToon} thickness={1.8} />
+            <sphereGeometry args={[0.58, 16, 16]} />
+            <meshStandardMaterial color={foliageColor} roughness={0.82} />
+            <ToonOutline enabled={isToon} thickness={1.5} />
           </mesh>
         </group>
       );
@@ -653,19 +645,10 @@ function PropMesh({
     case 'woven-mat':
       return (
         <group>
-          <mesh position={[0, 0.018, 0]} receiveShadow>
-            <boxGeometry args={[1.9, 0.025, 1.15]} />
-            <meshStandardMaterial color="#C9A875" roughness={0.92} />
-            <ToonOutline enabled={isToon} thickness={1.3} />
-          </mesh>
-          {/* Traditional Red & Green Khmer Woven Mat Border Stripes */}
-          <mesh position={[0, 0.032, 0.46]}>
-            <boxGeometry args={[1.88, 0.008, 0.1]} />
-            <meshStandardMaterial color="#9D312C" roughness={0.9} />
-          </mesh>
-          <mesh position={[0, 0.032, -0.46]}>
-            <boxGeometry args={[1.88, 0.008, 0.1]} />
-            <meshStandardMaterial color="#2D6A42" roughness={0.9} />
+          <mesh position={[0, 0.02, 0]} receiveShadow>
+            <boxGeometry args={[1.9, 0.032, 1.15]} />
+            <meshStandardMaterial map={tex.wovenMat} roughness={0.86} />
+            <ToonOutline enabled={isToon} thickness={1.1} />
           </mesh>
         </group>
       );
@@ -851,6 +834,7 @@ export function EnvironmentBuilder3D({
   renderStyle = 'cute-3d',
 }: EnvironmentBuilder3DProps) {
   const isToon = renderStyle === 'khmer-toon-3d';
+  const tex = useMemo(() => getStudioTextures(), []);
   const isKhmerNightPreset =
     preset === 'khmer-funeral-village' || preset === 'khmer-night-well';
   const effectiveTime: TimeOfDay = isKhmerNightPreset ? 'night' : timeOfDay;
@@ -867,40 +851,56 @@ export function EnvironmentBuilder3D({
   return (
     <>
       <color attach="background" args={[skyColor]} />
-      {isKhmerNightPreset && <fog attach="fog" args={[skyColor, 8.5, 18.5]} />}
+      {isKhmerNightPreset && <fog attach="fog" args={[skyColor, 9.5, 20]} />}
 
-      {/* Dynamic Time-of-Day Lighting */}
+      {/* Cinematic 3-Point 3D Lighting (Hemisphere + Angled Key + Strong Rim Backlight) */}
       <hemisphereLight
         args={[
-          isKhmerNightPreset ? '#9FB6E8' : '#ffffff',
+          isKhmerNightPreset ? '#8AA6E0' : '#ffffff',
           world.ground,
-          isKhmerNightPreset ? 0.92 : timeCfg.ambientIntensity,
+          isKhmerNightPreset ? 0.68 : timeCfg.ambientIntensity,
         ]}
       />
       <directionalLight
-        position={isKhmerNightPreset ? [2.2, 4.8, 6.2] : timeCfg.sunPos}
-        intensity={isKhmerNightPreset ? 1.38 : timeCfg.sunIntensity}
-        color={isKhmerNightPreset ? '#FFEBD0' : timeCfg.sunColor}
+        position={isKhmerNightPreset ? [4.2, 6.2, 4.4] : timeCfg.sunPos}
+        intensity={isKhmerNightPreset ? 1.55 : timeCfg.sunIntensity}
+        color={isKhmerNightPreset ? '#FFE8C4' : timeCfg.sunColor}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-bias={-0.0004}
         shadow-camera-near={1}
         shadow-camera-far={24}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
+        shadow-camera-left={-6.5}
+        shadow-camera-right={6.5}
+        shadow-camera-top={6.5}
+        shadow-camera-bottom={-6.5}
       />
       <directionalLight
-        position={[-4, 3, -3]}
-        intensity={isToon ? 0.55 : timeCfg.isNight ? 0.28 : 0.45}
-        color={isKhmerNightPreset ? '#C67B9C' : timeCfg.isNight ? '#6E9BFF' : '#CBE4FF'}
+        position={[-4.5, 4.4, -4.5]}
+        intensity={isKhmerNightPreset ? 1.45 : isToon ? 0.75 : timeCfg.isNight ? 0.35 : 0.45}
+        color={isKhmerNightPreset ? '#88B5FF' : timeCfg.isNight ? '#6E9BFF' : '#CBE4FF'}
       />
 
-      {/* Base Ground Platform */}
+      {/* Soft Grounded 3D Contact Shadows */}
+      <ContactShadows
+        position={[0, 0.015, 0]}
+        opacity={isKhmerNightPreset ? 0.62 : 0.38}
+        scale={12}
+        blur={2.0}
+        far={4}
+        resolution={512}
+        color="#06050A"
+      />
+
+      {/* Base Ground Platform with 3D Surface Texture */}
       <mesh position={[0, -0.35, 0]} receiveShadow>
-        <cylinderGeometry args={[isKhmerNightPreset ? 7.5 : 4.6, isKhmerNightPreset ? 8.2 : 5.0, 0.7, 44]} />
-        <meshStandardMaterial color={world.ground} roughness={0.92} />
+        <cylinderGeometry args={[isKhmerNightPreset ? 7.5 : 4.6, isKhmerNightPreset ? 8.2 : 5.0, 0.7, 48]} />
+        <meshStandardMaterial
+          map={isKhmerNightPreset ? tex.villageGround : undefined}
+          color={isKhmerNightPreset ? '#C9C4BC' : world.ground}
+          roughness={0.9}
+        />
       </mesh>
 
       {/* Preset-Specific Signature Architecture */}

@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Outlines } from '@react-three/drei';
 import * as THREE from 'three';
+import { getStudioTextures } from './proceduralTextures';
 import type { CharacterExpression, ProceduralCharacterConfig } from '../../types/character';
 import type { ActorActionId, RenderVisualMode } from '../../types/project';
 
@@ -37,6 +38,7 @@ export function CartoonCharacter3D({
   renderStyle = 'cute-3d',
 }: CartoonCharacter3DProps) {
   const isToon = renderStyle === 'khmer-toon-3d';
+  const tex = useMemo(() => getStudioTextures(), []);
   const outlineColor = '#120F17';
   const rootRef = useRef<THREE.Group>(null);
   const torsoRef = useRef<THREE.Group>(null);
@@ -247,12 +249,12 @@ export function CartoonCharacter3D({
           <mesh position={[0, -legHeight * 0.5, 0]} castShadow receiveShadow>
             <capsuleGeometry args={[0.09 * bodyW, Math.max(0.12, legHeight - 0.14), 8, 14]} />
             <meshStandardMaterial color={config.outfitSecondaryColor} roughness={0.68} />
-            {isToon && <Outlines thickness={0.028} color={outlineColor} />}
+            {isToon && <Outlines thickness={0.016} color={outlineColor} />}
           </mesh>
           <mesh position={[0, -legHeight - 0.01, 0.055]} castShadow receiveShadow>
             <sphereGeometry args={[0.115 * bodyW, 16, 14]} />
             <meshStandardMaterial color={config.shoeColor} roughness={0.5} />
-            {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+            {isToon && <Outlines thickness={0.014} color={outlineColor} />}
           </mesh>
           {!isToon && (
             <mesh position={[0, -legHeight - 0.055, 0.055]} receiveShadow>
@@ -275,7 +277,7 @@ export function CartoonCharacter3D({
             }
             roughness={0.62}
           />
-          {isToon && <Outlines thickness={0.028} color={outlineColor} />}
+          {isToon && <Outlines thickness={0.016} color={outlineColor} />}
         </mesh>
 
         {/* Slim neck in Khmer Toon 3D mode (matches reference silhouette) */}
@@ -283,7 +285,7 @@ export function CartoonCharacter3D({
           <mesh position={[0, torsoHeight * 0.54, 0]} castShadow>
             <cylinderGeometry args={[0.075, 0.088, 0.16, 12]} />
             <meshStandardMaterial color={config.skinColor} roughness={0.58} />
-            <Outlines thickness={0.024} color={outlineColor} />
+            <Outlines thickness={0.014} color={outlineColor} />
           </mesh>
         )}
 
@@ -303,46 +305,49 @@ export function CartoonCharacter3D({
                     color={idx === 1 ? config.secondaryFurColor : config.skinColor}
                     roughness={0.55}
                   />
-                  {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+                  {isToon && <Outlines thickness={0.014} color={outlineColor} />}
                 </mesh>
               ))}
             </group>
           </>
         )}
 
-        {/* Traditional Khmer Funeral White Button Shirt */}
+        {/* Traditional Khmer Funeral White Button Shirt with 3D Collar */}
         {config.species !== 'parrot' && config.species !== 'bird' && config.outfitStyle === 'khmer-funeral-white' && (
           <>
+            <mesh position={[0, torsoHeight * 0.44, 0.04]} rotation={[Math.PI / 2 + 0.12, 0, 0]} castShadow>
+              <torusGeometry args={[0.145 * bodyW, 0.036, 10, 18]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.48} />
+              {isToon && <Outlines thickness={0.012} color={outlineColor} />}
+            </mesh>
             {[0.14, 0.04, -0.06, -0.16].map((by, i) => (
-              <mesh key={i} position={[0, by, 0.23 * bodyW]}>
-                <sphereGeometry args={[0.018, 8, 8]} />
-                <meshStandardMaterial color="#23252C" roughness={0.4} />
+              <mesh key={i} position={[0, by, 0.232 * bodyW]}>
+                <sphereGeometry args={[0.017, 10, 10]} />
+                <meshStandardMaterial color="#23252C" roughness={0.35} />
               </mesh>
             ))}
           </>
         )}
 
-        {/* Traditional Khmer Checkered Krama Scarf draped over shoulders */}
+        {/* Traditional Khmer Checkered Krama Scarf draped smoothly with 3D woven texture */}
         {config.species !== 'parrot' && config.species !== 'bird' && config.outfitStyle === 'khmer-krama' && (
           <group position={[0, 0.04, 0.16 * bodyW]}>
             {[-0.12 * bodyW, 0.12 * bodyW].map((kx, sideIdx) => (
-              <group key={sideIdx} position={[kx, 0, 0]}>
-                {[0.18, 0.08, -0.02, -0.12, -0.22].map((ky, rowIdx) => (
-                  <mesh key={rowIdx} position={[0, ky, 0.07]} castShadow>
-                    <boxGeometry args={[0.095, 0.095, 0.045]} />
-                    <meshStandardMaterial
-                      color={(rowIdx + sideIdx) % 2 === 0 ? '#5C96C8' : '#EEF2F7'}
-                      roughness={0.72}
-                    />
-                    {isToon && <Outlines thickness={0.018} color={outlineColor} />}
-                  </mesh>
-                ))}
-              </group>
+              <mesh
+                key={sideIdx}
+                position={[kx, -0.02, 0.065]}
+                rotation={[0.08, sideIdx === 0 ? 0.14 : -0.14, 0]}
+                castShadow
+              >
+                <boxGeometry args={[0.105, 0.48, 0.045]} />
+                <meshStandardMaterial map={tex.kramaCloth} roughness={0.68} />
+                {isToon && <Outlines thickness={0.012} color={outlineColor} />}
+              </mesh>
             ))}
-            <mesh position={[0, 0.24, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.15 * bodyW, 0.042, 8, 16]} />
-              <meshStandardMaterial color="#5C96C8" roughness={0.7} />
-              {isToon && <Outlines thickness={0.018} color={outlineColor} />}
+            <mesh position={[0, 0.24, -0.06]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <torusGeometry args={[0.155 * bodyW, 0.048, 12, 22]} />
+              <meshStandardMaterial map={tex.kramaCloth} roughness={0.68} />
+              {isToon && <Outlines thickness={0.012} color={outlineColor} />}
             </mesh>
           </group>
         )}
@@ -352,7 +357,7 @@ export function CartoonCharacter3D({
           <mesh position={[0, -legHeight * 0.65 - 0.1, 0]} castShadow receiveShadow scale={[bodyW, 1, bodyW * 0.92]}>
             <cylinderGeometry args={[0.23, 0.28, legHeight * 1.1 + 0.18, 18]} />
             <meshStandardMaterial color={config.outfitSecondaryColor} roughness={0.78} />
-            {isToon && <Outlines thickness={0.028} color={outlineColor} />}
+            {isToon && <Outlines thickness={0.016} color={outlineColor} />}
           </mesh>
         )}
 
@@ -361,7 +366,7 @@ export function CartoonCharacter3D({
             <mesh position={[0, -0.08, 0]} castShadow scale={[bodyW * 1.03, 1, bodyW * 0.94]}>
               <cylinderGeometry args={[0.255, 0.27, torsoHeight * 0.55, 18]} />
               <meshStandardMaterial color={config.outfitSecondaryColor} roughness={0.68} />
-              {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+              {isToon && <Outlines thickness={0.014} color={outlineColor} />}
             </mesh>
             <mesh position={[0, 0.06, 0.2 * bodyW]} castShadow>
               <boxGeometry args={[0.22 * bodyW, 0.2, 0.06]} />
@@ -380,7 +385,7 @@ export function CartoonCharacter3D({
           <mesh position={[0, -0.14, 0]} castShadow receiveShadow scale={[bodyW, 1, bodyW * 0.95]}>
             <coneGeometry args={[0.37, 0.42, 22]} />
             <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
-            {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+            {isToon && <Outlines thickness={0.014} color={outlineColor} />}
           </mesh>
         )}
 
@@ -489,14 +494,14 @@ export function CartoonCharacter3D({
             <mesh position={[-0.04, -0.15, -0.02]} rotation={[0, 0, 0.16]} scale={[0.75, 1.2, 1.15]} castShadow>
               <capsuleGeometry args={[0.1, 0.26, 8, 14]} />
               <meshStandardMaterial color={config.skinColor} roughness={0.55} />
-              {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+              {isToon && <Outlines thickness={0.014} color={outlineColor} />}
             </mesh>
           ) : (
             <>
               <mesh position={[0, -0.14, 0]} castShadow>
                 <capsuleGeometry args={[0.075, 0.2, 8, 12]} />
                 <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
-                {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+                {isToon && <Outlines thickness={0.014} color={outlineColor} />}
               </mesh>
               <mesh position={[0, -0.3, 0]} castShadow>
                 <sphereGeometry args={[0.082, 14, 14]} />
@@ -505,7 +510,7 @@ export function CartoonCharacter3D({
                   roughness={skinRoughness}
                   metalness={skinMetalness}
                 />
-                {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+                {isToon && <Outlines thickness={0.014} color={outlineColor} />}
               </mesh>
             </>
           )}
@@ -516,14 +521,14 @@ export function CartoonCharacter3D({
             <mesh position={[0.04, -0.15, -0.02]} rotation={[0, 0, -0.16]} scale={[0.75, 1.2, 1.15]} castShadow>
               <capsuleGeometry args={[0.1, 0.26, 8, 14]} />
               <meshStandardMaterial color={config.skinColor} roughness={0.55} />
-              {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+              {isToon && <Outlines thickness={0.014} color={outlineColor} />}
             </mesh>
           ) : (
             <>
               <mesh position={[0, -0.14, 0]} castShadow>
                 <capsuleGeometry args={[0.075, 0.2, 8, 12]} />
                 <meshStandardMaterial color={config.outfitPrimaryColor} roughness={0.62} />
-                {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+                {isToon && <Outlines thickness={0.014} color={outlineColor} />}
               </mesh>
               <mesh position={[0, -0.3, 0]} castShadow>
                 <sphereGeometry args={[0.082, 14, 14]} />
@@ -532,7 +537,7 @@ export function CartoonCharacter3D({
                   roughness={skinRoughness}
                   metalness={skinMetalness}
                 />
-                {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+                {isToon && <Outlines thickness={0.014} color={outlineColor} />}
               </mesh>
             </>
           )}
@@ -546,22 +551,31 @@ export function CartoonCharacter3D({
           receiveShadow
           scale={isToon && config.species === 'human' ? [0.92, 1.14, 0.92] : [1.04, 0.97, 1]}
         >
-          <sphereGeometry args={[0.38, 28, 24]} />
+          <sphereGeometry args={[0.38, 32, 28]} />
           <meshStandardMaterial
             color={config.skinColor}
-            roughness={skinRoughness}
+            roughness={isToon ? 0.44 : skinRoughness}
             metalness={skinMetalness}
           />
-          {isToon && <Outlines thickness={0.028} color={outlineColor} />}
+          {isToon && <Outlines thickness={0.017} color={outlineColor} />}
         </mesh>
+
+        {/* Sculpted 3D cartoon nose for richer 3/4 facial depth */}
+        {config.species === 'human' && (
+          <mesh position={[0, -0.04, 0.355]} scale={[1.05, 0.88, 1.15]} castShadow>
+            <sphereGeometry args={[0.042, 14, 12]} />
+            <meshStandardMaterial color={config.skinColor} roughness={0.44} />
+          </mesh>
+        )}
 
         <group ref={earsRef}>
           {config.species === 'human' && (
             <>
-              {[-0.38, 0.38].map((ex, i) => (
+              {[-0.36, 0.36].map((ex, i) => (
                 <mesh key={i} position={[ex, -0.02, -0.02]} castShadow>
-                  <sphereGeometry args={[0.078, 14, 14]} />
-                  <meshStandardMaterial color={config.skinColor} roughness={0.55} />
+                  <sphereGeometry args={[0.078, 16, 16]} />
+                  <meshStandardMaterial color={config.skinColor} roughness={0.46} />
+                  {isToon && <Outlines thickness={0.012} color={outlineColor} />}
                 </mesh>
               ))}
             </>
@@ -910,7 +924,7 @@ export function CartoonCharacter3D({
             >
               <sphereGeometry args={[0.37, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
               <meshStandardMaterial color={config.hairColor} roughness={0.72} />
-              {isToon && <Outlines thickness={0.028} color={outlineColor} />}
+              {isToon && <Outlines thickness={0.016} color={outlineColor} />}
             </mesh>
 
             {config.hairStyle === 'bob-puff' && (
@@ -918,12 +932,12 @@ export function CartoonCharacter3D({
                 <mesh position={[-0.27, 0.02, -0.06]} castShadow>
                   <sphereGeometry args={[0.17, 14, 14]} />
                   <meshStandardMaterial color={config.hairColor} roughness={0.72} />
-                  {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+                  {isToon && <Outlines thickness={0.014} color={outlineColor} />}
                 </mesh>
                 <mesh position={[0.27, 0.02, -0.06]} castShadow>
                   <sphereGeometry args={[0.17, 14, 14]} />
                   <meshStandardMaterial color={config.hairColor} roughness={0.72} />
-                  {isToon && <Outlines thickness={0.024} color={outlineColor} />}
+                  {isToon && <Outlines thickness={0.014} color={outlineColor} />}
                 </mesh>
                 <mesh position={[0, 0.25, 0.23]} scale={[1.6, 0.75, 0.8]} castShadow>
                   <sphereGeometry args={[0.14, 14, 14]} />
@@ -942,7 +956,7 @@ export function CartoonCharacter3D({
                   <mesh key={i} position={[x, y, z]} rotation={[0.2, 0, rz]} castShadow>
                     <coneGeometry args={[0.11, 0.25, 12]} />
                     <meshStandardMaterial color={config.hairColor} roughness={0.72} />
-                    {isToon && <Outlines thickness={0.018} color={outlineColor} />}
+                    {isToon && <Outlines thickness={0.012} color={outlineColor} />}
                   </mesh>
                 ))}
               </>
@@ -1001,7 +1015,7 @@ export function CartoonCharacter3D({
           >
             <cylinderGeometry args={[0.355, 0.365, 0.085, 24, 1, true]} />
             <meshStandardMaterial color="#F2F4F8" roughness={0.78} side={THREE.DoubleSide} />
-            {isToon && <Outlines thickness={0.018} color={outlineColor} />}
+            {isToon && <Outlines thickness={0.012} color={outlineColor} />}
           </mesh>
         )}
 

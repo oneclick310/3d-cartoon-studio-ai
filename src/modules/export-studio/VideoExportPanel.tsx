@@ -336,7 +336,7 @@ export function VideoExportPanel({
     const recorder = codec.mimeType
       ? new MediaRecorder(combinedStream, {
           mimeType: codec.mimeType,
-          videoBitsPerSecond: project.resolution === '1080p' ? 4_500_000 : 2_400_000,
+          videoBitsPerSecond: project.resolution === '1080p' ? 10_000_000 : 6_000_000,
         })
       : new MediaRecorder(combinedStream);
 

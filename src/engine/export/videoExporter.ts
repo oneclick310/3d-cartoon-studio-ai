@@ -112,6 +112,8 @@ export function drawCompositedVideoFrame(
     sy = (sh - sHeight) / 2;
   }
 
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(sourceCanvas, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
 
   const isKhmerToon = options?.renderStyle === 'khmer-toon-3d';
