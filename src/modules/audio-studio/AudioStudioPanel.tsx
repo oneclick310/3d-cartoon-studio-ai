@@ -72,6 +72,7 @@ export function AudioStudioPanel({
 
   const bgmOptions: { id: BgmTrackId; label: string }[] = [
     { id: 'none', label: isKm ? 'គ្មានភ្លេង' : 'None' },
+    { id: 'khmer-horror-drone', label: isKm ? '🕯️ រន្ធត់ខ្មែរ (Horror)' : '🕯️ Khmer Horror' },
     { id: 'happy-day', label: isKm ? '☀️ ថ្ងៃសប្បាយ' : '☀️ Happy Day' },
     { id: 'gentle-lullaby', label: isKm ? '🌙 ទន់ភ្លន់' : '🌙 Lullaby' },
     { id: 'adventure', label: isKm ? '🚀 ផ្សងព្រេង' : '🚀 Adventure' },
@@ -670,6 +671,10 @@ export function AudioStudioPanel({
                   { id: 'boing', label: '🌀 Boing' },
                   { id: 'sparkle', label: '✨ Sparkle' },
                   { id: 'chime', label: '🔔 Chime' },
+                  { id: 'knock', label: isKm ? '🚪 គោះទ្វារ/មឈូស' : '🚪 Knock' },
+                  { id: 'speaker-buzz', label: isKm ? '📢 មេក្រូរោទិ៍' : '📢 Speaker Buzz' },
+                  { id: 'heartbeat', label: isKm ? '💓 បេះដូងលោត' : '💓 Heartbeat' },
+                  { id: 'thunder', label: isKm ? '🌩️ ផ្គរលាន់' : '🌩️ Thunder' },
                 ] as const
               ).map((sfx) => (
                 <button

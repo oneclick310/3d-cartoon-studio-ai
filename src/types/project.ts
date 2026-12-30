@@ -17,13 +17,17 @@ export type StudioModuleId =
   | 'timeline'
   | 'export';
 
+export type RenderVisualMode = 'cute-3d' | 'khmer-toon-3d';
+
 export type EnvironmentPresetId =
   | 'sunny-meadow'
   | 'cozy-village'
   | 'magic-forest'
   | 'bedroom-studio'
   | 'sunny-beach'
-  | 'classroom';
+  | 'classroom'
+  | 'khmer-funeral-village'
+  | 'khmer-night-well';
 
 export type TimeOfDay = 'morning' | 'day' | 'sunset' | 'night';
 
@@ -40,7 +44,8 @@ export type StoryGenre =
   | 'educational'
   | 'animal-stories'
   | 'friendship'
-  | 'moral-stories';
+  | 'moral-stories'
+  | 'khmer-horror';
 
 export type TargetAudience = 'kids-3-6' | 'kids-7-10' | 'family' | 'youth';
 export type StoryStructure = 'three-act' | 'heros-journey' | 'fable-moral' | 'episodic';
@@ -93,7 +98,13 @@ export type PropTypeId =
   | 'table-set'
   | 'street-lamp'
   | 'rock'
-  | 'gift-box';
+  | 'gift-box'
+  | 'loudspeaker-pole'
+  | 'khmer-coffin'
+  | 'village-well'
+  | 'stilt-house'
+  | 'tamarind-tree'
+  | 'woven-mat';
 
 export type ActorActionId =
   | 'idle'
@@ -108,7 +119,13 @@ export type ActorActionId =
 
 export type VoiceEffectId = 'normal' | 'cute-kid' | 'chipmunk' | 'deep-giant' | 'robot';
 
-export type BgmTrackId = 'none' | 'happy-day' | 'gentle-lullaby' | 'adventure' | 'playful-mystery';
+export type BgmTrackId =
+  | 'none'
+  | 'happy-day'
+  | 'gentle-lullaby'
+  | 'adventure'
+  | 'playful-mystery'
+  | 'khmer-horror-drone';
 
 export interface ScenePropItem {
   id: string;
@@ -235,6 +252,7 @@ export interface CartoonProject {
   targetMinutes: number;
   accentColor: string;
   visualStyle: string;
+  renderStyle?: RenderVisualMode;
   story?: ProjectStoryData;
   scenes: SceneItem[];
   characterIds: string[];
@@ -250,6 +268,7 @@ export interface ProjectCreateInput {
   resolution: VideoResolution;
   targetMinutes: number;
   visualStyle?: string;
+  renderStyle?: RenderVisualMode;
 }
 
 export interface ProjectBackupPayload {

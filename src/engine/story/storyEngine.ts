@@ -257,6 +257,46 @@ const GENRE_SEEDS: Record<StoryGenre, GenreSeed> = {
       'Even the smallest good deed today can grow into a bright light for everyone around you.',
     ],
   },
+  'khmer-horror': {
+    titleKm: (h) => [
+      `មេក្រូបុណ្យសព និងអាថ៌កំបាំងរបស់ ${h}`,
+      `សំឡេងហៅពេលយប់នៅអណ្ដូងចាស់របស់ ${h}`,
+      `រាត្រីដ៏រន្ធត់ក្នុងភូមិរបស់ ${h}`,
+    ],
+    titleEn: (h) => [
+      `The Funeral Loudspeaker Mystery of ${h}`,
+      `${h} and the Whisper at the Village Well`,
+      `Haunted Night in ${h}'s Village`,
+    ],
+    envSequence: [
+      'khmer-funeral-village',
+      'khmer-funeral-village',
+      'khmer-night-well',
+      'khmer-funeral-village',
+      'khmer-night-well',
+      'khmer-funeral-village',
+      'khmer-night-well',
+    ],
+    timeSequence: ['night', 'night', 'night', 'night', 'night', 'night', 'night'],
+    bgm: 'khmer-horror-drone',
+    moods: [
+      'eerie & suspenseful night village',
+      'unsettling mystery under funeral bulbs',
+      'chilling tension by the dark well',
+      'heart-pounding paranormal twist',
+      'dramatic midnight climax',
+      'solemn dawn relief',
+      'reflective Cambodian folk moral',
+    ],
+    moralKm: [
+      'អំពើបាប និងការបំបិទបាំងការពិតមិនអាចលាក់ជិតជារៀងរហូតឡើយ ចិត្តស្មោះត្រង់ និងការគោរពវិញ្ញាណក្ខន្ធតែងនាំមកនូវសេចក្តីសុខ។',
+      'កុំប្រមាថរឿងអាថ៌កំបាំង ហើយត្រូវរក្សាសីលធម៌ និងចិត្តមេត្តាក្នុងការរស់នៅ។',
+    ],
+    moralEn: [
+      'Hidden truths always surface under the night sky; honesty and respect bring peace to the village.',
+      'Kindness, respect, and a clear conscience protect the heart even in the darkest night.',
+    ],
+  },
 };
 
 let demoVariationCounter = 0;
@@ -1142,6 +1182,8 @@ export function parseExternalStoryJson(
     'bedroom-studio',
     'sunny-beach',
     'classroom',
+    'khmer-funeral-village',
+    'khmer-night-well',
   ];
   const validTimes: TimeOfDay[] = ['morning', 'day', 'sunset', 'night'];
   const validShots: CameraShotPreset[] = ['wide', 'medium', 'closeup', 'low-angle'];
@@ -1258,7 +1300,11 @@ function detectSceneMoodFromText(text: string): {
   const lower = text.toLowerCase();
 
   let env: EnvironmentPresetId = 'cozy-village';
-  if (/ព្រៃ|ភ្នំ|ដើមឈើ|សត្វ|forest|jungle|woods/.test(lower)) {
+  if (/បុណ្យសព|មឈូស|មេក្រូ|ខ្មោច|រោងបុណ្យ|funeral|coffin|ghost|haunted/.test(lower)) {
+    env = 'khmer-funeral-village';
+  } else if (/អណ្ដូង|អណ្តូង|well|ដើមអម្ពិល/.test(lower)) {
+    env = 'khmer-night-well';
+  } else if (/ព្រៃ|ភ្នំ|ដើមឈើ|សត្វ|forest|jungle|woods/.test(lower)) {
     env = 'magic-forest';
   } else if (/ដេក|គេង|បន្ទប់|យល់សប្តិ|សុបិន|ផ្ទះ|bedroom|sleep|dream/.test(lower)) {
     env = 'bedroom-studio';

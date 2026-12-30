@@ -32,9 +32,12 @@ export type OutfitStyle =
   | 'overalls'
   | 'dress-tunic'
   | 'hoodie'
-  | 'explorer-vest';
+  | 'explorer-vest'
+  | 'khmer-funeral-white'
+  | 'khmer-krama'
+  | 'khmer-sampot';
 
-export type HatStyle = 'none' | 'sun-hat' | 'beanie' | 'crown-star' | 'ribbon-bow';
+export type HatStyle = 'none' | 'sun-hat' | 'beanie' | 'crown-star' | 'ribbon-bow' | 'mourning-band';
 export type GlassesStyle = 'none' | 'round' | 'star-shades';
 
 export interface ProceduralCharacterConfig {
@@ -58,6 +61,7 @@ export interface ProceduralCharacterConfig {
   hatColor: string;
   glassesStyle: GlassesStyle;
   hasBackpack: boolean;
+  hasMustache?: boolean;
 }
 
 /**

@@ -39,6 +39,11 @@ const BGM_PATTERNS: Record<
     wave: 'sine',
     notes: [329.63, 392.0, 369.99, 329.63, 493.88, 440.0, 392.0, 329.63],
   },
+  'khmer-horror-drone': {
+    bpm: 52,
+    wave: 'sawtooth',
+    notes: [110.0, 116.54, 110.0, 103.83, 98.0, 116.54, 110.0, 92.5],
+  },
 };
 
 export class StudioAudioEngine {
@@ -233,6 +238,17 @@ export class StudioAudioEngine {
     const now = ctx.currentTime + 0.04;
     const totalBeats = Math.ceil(durationSec / beatSec);
 
+    let bgmOut: AudioNode = master;
+    if (trackId === 'khmer-horror-drone') {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 340;
+      lp.Q.value = 3.2;
+      lp.connect(master);
+      bgmOut = lp;
+      this.activeNodes.push(lp);
+    }
+
     for (let i = 0; i < totalBeats; i++) {
       const start = now + i * beatSec;
       const noteFreq = pattern.notes[i % pattern.notes.length];
@@ -243,13 +259,13 @@ export class StudioAudioEngine {
       osc.frequency.setValueAtTime(noteFreq, start);
 
       env.gain.setValueAtTime(0.0001, start);
-      env.gain.linearRampToValueAtTime(0.32, start + 0.025);
-      env.gain.exponentialRampToValueAtTime(0.0001, start + beatSec * 0.88);
+      env.gain.linearRampToValueAtTime(trackId === 'khmer-horror-drone' ? 0.28 : 0.32, start + 0.06);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + beatSec * 0.92);
 
       osc.connect(env);
-      env.connect(master);
+      env.connect(bgmOut);
       osc.start(start);
-      osc.stop(start + beatSec * 0.92);
+      osc.stop(start + beatSec * 0.95);
       this.activeNodes.push(osc, env);
     }
   }
@@ -291,7 +307,17 @@ export class StudioAudioEngine {
     }
   }
 
-  playSfx(sfx: 'pop' | 'boing' | 'sparkle' | 'chime'): void {
+  playSfx(
+    sfx:
+      | 'pop'
+      | 'boing'
+      | 'sparkle'
+      | 'chime'
+      | 'knock'
+      | 'speaker-buzz'
+      | 'heartbeat'
+      | 'thunder'
+  ): void {
     const ctx = this.ensureContext();
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -325,6 +351,46 @@ export class StudioAudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
       osc.start(now);
       osc.stop(now + 0.38);
+    } else if (sfx === 'knock') {
+      // Hollow coffin / wooden door knock (3 knocks)
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.09);
+      gain.gain.setValueAtTime(0.42, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } else if (sfx === 'speaker-buzz') {
+      // Eerie Khmer village loudspeaker static feedback hum
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(980, now);
+      osc.frequency.linearRampToValueAtTime(1260, now + 0.35);
+      osc.frequency.linearRampToValueAtTime(840, now + 0.72);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+      osc.start(now);
+      osc.stop(now + 0.78);
+    } else if (sfx === 'heartbeat') {
+      // Deep double suspense heartbeat
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(76, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      gain.gain.setValueAtTime(0.32, now + 0.24);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+      osc.start(now);
+      osc.stop(now + 0.46);
+    } else if (sfx === 'thunder') {
+      // Distant night village thunder rumble
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(95, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.95);
+      gain.gain.setValueAtTime(0.36, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+      osc.start(now);
+      osc.stop(now + 1.08);
     } else {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(523.25, now);

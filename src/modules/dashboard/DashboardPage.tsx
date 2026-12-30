@@ -57,6 +57,7 @@ export function DashboardPage() {
     importProject,
     openProject,
     loadSampleProject,
+    loadKhmerToonSampleProject,
     setLanguage,
     showToast,
   } = useProjectStore();
@@ -260,6 +261,29 @@ export function DashboardPage() {
             >
               <Plus size={18} />
               <span>{t.newProject}</span>
+            </button>
+
+            <button
+              id="open-sample-khmer-toon-btn"
+              type="button"
+              className="btn btn-secondary"
+              style={{
+                background: '#231D30',
+                color: '#FFD43B',
+                borderColor: 'rgba(255, 212, 59, 0.45)',
+              }}
+              onClick={async () => {
+                const sample = await loadKhmerToonSampleProject(true);
+                showToast(
+                  isKm
+                    ? `បានបើកគំរូស្ទីល Khmer Toon 3D៖ "${sample.title}"!`
+                    : `Opened Khmer Toon 3D demo "${sample.title}"!`
+                );
+              }}
+            >
+              <span>
+                {isKm ? '🕯️ សាកល្បងស្ទីលថ្មី៖ Khmer Toon 3D' : '🕯️ Open Khmer Toon 3D Demo'}
+              </span>
             </button>
 
             <button

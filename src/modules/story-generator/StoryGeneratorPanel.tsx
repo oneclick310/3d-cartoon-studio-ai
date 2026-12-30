@@ -45,6 +45,7 @@ const GENRE_OPTIONS: { id: StoryGenre; km: string; en: string }[] = [
   { id: 'animal-stories', km: '🦜 រឿងសត្វ', en: '🦜 Animal Stories' },
   { id: 'friendship', km: '💛 មិត្តភាព', en: '💛 Friendship' },
   { id: 'moral-stories', km: '🌟 អប់រំសីលធម៌', en: '🌟 Moral Stories' },
+  { id: 'khmer-horror', km: '🕯️ រឿងរន្ធត់ខ្មែរ', en: '🕯️ Khmer Horror' },
 ];
 
 const AUDIENCE_OPTIONS: { id: TargetAudience; km: string; en: string }[] = [

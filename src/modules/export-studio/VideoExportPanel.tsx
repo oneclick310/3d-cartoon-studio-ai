@@ -392,7 +392,11 @@ export function VideoExportPanel({
               webglCanvas,
               dims.width,
               dims.height,
-              burnSubtitles ? sc.subtitleText || sc.notes : undefined
+              burnSubtitles ? sc.subtitleText || sc.notes : undefined,
+              {
+                renderStyle: project.renderStyle ?? 'cute-3d',
+                progress01: Math.min(1, localSec / Math.max(1, sc.durationSec)),
+              }
             );
 
             const globalNow = elapsedGlobal + Math.min(localSec, sc.durationSec);

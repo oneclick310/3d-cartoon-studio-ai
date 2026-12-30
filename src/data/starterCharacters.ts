@@ -1,5 +1,9 @@
 import type { CharacterAsset, ProceduralCharacterConfig } from '../types/character';
-import { buildCharacterMasterPrompt, DEFAULT_CARTOON_STYLE } from '../engine/prompts/promptEngine';
+import {
+  buildCharacterMasterPrompt,
+  DEFAULT_CARTOON_STYLE,
+  KHMER_TOON_3D_STYLE,
+} from '../engine/prompts/promptEngine';
 
 export const DEFAULT_CHARACTER_CONFIG: ProceduralCharacterConfig = {
   species: 'parrot',
@@ -30,6 +34,7 @@ export const SKIN_PALETTE = [
   '#FCE1CB',
   '#F6C6A5',
   '#E0A376',
+  '#C78A5E',
   '#B87B50',
   '#7D4E32',
   '#FFF2D6',
@@ -55,6 +60,9 @@ export const COLOR_SWATCHES = [
 ];
 
 export const KIKI_PARROT_ID = 'starter-kiki-parrot';
+export const KHMER_SAMNANG_ID = 'starter-khmer-samnang';
+export const KHMER_POU_VANNA_ID = 'starter-khmer-vanna';
+export const KHMER_SREY_NEANG_ID = 'starter-khmer-neang';
 
 export function createBraveGreenParrotAsset(now = Date.now()): CharacterAsset {
   const base: CharacterAsset = {
@@ -115,9 +123,167 @@ export function createBraveGreenParrotAsset(now = Date.now()): CharacterAsset {
   return base;
 }
 
+export function createKhmerToonCharacters(now = Date.now()): CharacterAsset[] {
+  const samnang: CharacterAsset = {
+    id: KHMER_SAMNANG_ID,
+    name: 'សំណាង (Samnang)',
+    role: 'អ្នកភូមិខ្មែរ · តួឯក (Khmer Toon 3D)',
+    sourceType: 'procedural',
+    procedural: {
+      ...DEFAULT_CHARACTER_CONFIG,
+      species: 'human',
+      headScale: 1.05,
+      bodyHeight: 1.02,
+      bodyWidth: 0.94,
+      skinColor: '#C78A5E',
+      secondaryFurColor: '#E5B28A',
+      eyeStyle: 'wide-cute',
+      eyeColor: '#171315',
+      expression: 'surprised',
+      blushEnabled: false,
+      hairStyle: 'spiky-tuft',
+      hairColor: '#18151C',
+      outfitStyle: 'khmer-funeral-white',
+      outfitPrimaryColor: '#F3F2EE',
+      outfitSecondaryColor: '#252630',
+      shoeColor: '#1E1D24',
+      hatStyle: 'mourning-band',
+      hatColor: '#F7F6F2',
+      glassesStyle: 'none',
+      hasBackpack: false,
+      hasMustache: false,
+    },
+    profile: {
+      ageAppearance: 'Young Cambodian village man',
+      personality: 'Observant, nervous yet courageous, loyal to his village',
+      bodyShape: 'Stylized 3D cel-shaded Khmer cartoon human with bold black ink outlines, oval head, slim neck, expressive large wide white eyes',
+      colorPalette: ['#C78A5E', '#F3F2EE', '#252630', '#18151C'],
+      colorDescription: 'warm Cambodian tan skin (#C78A5E), jet-black short hair (#18151C), crisp white funeral shirt (#F3F2EE), dark charcoal trousers (#252630)',
+      clothing: 'traditional crisp white button-up funeral shirt with dark trousers and dark sandals',
+      accessories: 'white mourning headband tied around forehead',
+      facialFeatures: 'huge bright white circular eyes with crisp dark pupils, expressive worried brows, bold black toon ink outlines',
+      voiceDescription: 'Tense, clear young Khmer storyteller/dialogue voice',
+      backstory: 'Samnang is a young villager attending a night funeral when the village loudspeaker begins calling out names on its own.',
+      description: 'Stylized 3D ink-outlined Cambodian young man with oval head, big wide white eyes, white funeral button shirt, dark trousers, and white mourning headband.',
+      masterPrompt: '',
+      isLocked: true,
+    },
+    createdAt: now - 3800,
+    updatedAt: now - 3800,
+  };
+  if (samnang.profile) {
+    samnang.profile.masterPrompt = buildCharacterMasterPrompt(samnang, KHMER_TOON_3D_STYLE);
+  }
+
+  const pouVanna: CharacterAsset = {
+    id: KHMER_POU_VANNA_ID,
+    name: 'ពូវណ្ណា (Pou Vanna)',
+    role: 'ពូអ្នកភូមិ · ក្រមាខ្មែរ',
+    sourceType: 'procedural',
+    procedural: {
+      ...DEFAULT_CHARACTER_CONFIG,
+      species: 'human',
+      headScale: 1.04,
+      bodyHeight: 1.06,
+      bodyWidth: 1.02,
+      skinColor: '#B5784E',
+      secondaryFurColor: '#D49B72',
+      eyeStyle: 'wide-cute',
+      eyeColor: '#161214',
+      expression: 'surprised',
+      blushEnabled: false,
+      hairStyle: 'side-sweep',
+      hairColor: '#1D1B22',
+      outfitStyle: 'khmer-krama',
+      outfitPrimaryColor: '#EFECE6',
+      outfitSecondaryColor: '#2B303D',
+      shoeColor: '#221E1D',
+      hatStyle: 'none',
+      hatColor: '#FFFFFF',
+      glassesStyle: 'none',
+      hasBackpack: false,
+      hasMustache: true,
+    },
+    profile: {
+      ageAppearance: 'Middle-aged Cambodian village uncle with mustache',
+      personality: 'Serious, superstitious, protective village elder',
+      bodyShape: 'Stylized 3D cel-shaded Khmer toon human with crisp dark outlines, oval face, dark mustache, broad shoulders',
+      colorPalette: ['#B5784E', '#EFECE6', '#2B5EA7', '#2B303D'],
+      colorDescription: 'deep tan skin (#B5784E), black combed hair and mustache, white village shirt with blue-and-white checkered krama scarf draped over shoulder',
+      clothing: 'white village shirt with traditional blue-and-white checkered Khmer krama scarf and dark trousers',
+      accessories: 'blue-and-white checkered Cambodian krama scarf',
+      facialFeatures: 'large wide white expressive eyes, thick dark mustache, tense furrowed expression, bold black ink outlines',
+      voiceDescription: 'Deep, gravelly Cambodian village uncle voice',
+      backstory: 'Pou Vanna knows every old village legend and is the first to recognize the voice echoing through the funeral horn.',
+      description: 'Stylized 3D ink-outlined Khmer village uncle with mustache, big expressive eyes, white shirt, blue-and-white checkered krama scarf, and dark pants.',
+      masterPrompt: '',
+      isLocked: true,
+    },
+    createdAt: now - 3600,
+    updatedAt: now - 3600,
+  };
+  if (pouVanna.profile) {
+    pouVanna.profile.masterPrompt = buildCharacterMasterPrompt(pouVanna, KHMER_TOON_3D_STYLE);
+  }
+
+  const sreyNeang: CharacterAsset = {
+    id: KHMER_SREY_NEANG_ID,
+    name: 'ស្រីនាង (Srey Neang)',
+    role: 'អ្នកភូមិស្រី · សំពត់ខ្មែរ',
+    sourceType: 'procedural',
+    procedural: {
+      ...DEFAULT_CHARACTER_CONFIG,
+      species: 'human',
+      headScale: 1.04,
+      bodyHeight: 0.96,
+      bodyWidth: 0.9,
+      skinColor: '#CE956B',
+      secondaryFurColor: '#E8B894',
+      eyeStyle: 'wide-cute',
+      eyeColor: '#161214',
+      expression: 'sad',
+      blushEnabled: false,
+      hairStyle: 'bob-puff',
+      hairColor: '#17141B',
+      outfitStyle: 'khmer-sampot',
+      outfitPrimaryColor: '#F4F3EE',
+      outfitSecondaryColor: '#25212C',
+      shoeColor: '#1D1B22',
+      hatStyle: 'none',
+      hatColor: '#FFFFFF',
+      glassesStyle: 'none',
+      hasBackpack: false,
+      hasMustache: false,
+    },
+    profile: {
+      ageAppearance: 'Young Cambodian village woman',
+      personality: 'Gentle, fearful of spirits, caring neighbor',
+      bodyShape: 'Stylized 3D cel-shaded Khmer cartoon woman with bold black outlines, oval face, slim neck, long dark sampot skirt',
+      colorPalette: ['#CE956B', '#F4F3EE', '#25212C', '#17141B'],
+      colorDescription: 'warm light-tan skin (#CE956B), dark shoulder-length hair (#17141B), white funeral blouse (#F4F3EE), long dark purple-black traditional sampot skirt (#25212C)',
+      clothing: 'modest white Khmer funeral blouse paired with a long traditional dark sampot skirt',
+      accessories: 'none',
+      facialFeatures: 'large expressive white eyes with dark pupils, gentle worried expression, bold black ink outlines',
+      voiceDescription: 'Soft, emotional young Khmer woman voice',
+      backstory: 'Srey Neang hears someone whispering her name near the village well at night.',
+      description: 'Stylized 3D ink-outlined Khmer village woman wearing a white funeral blouse and long traditional dark sampot skirt.',
+      masterPrompt: '',
+      isLocked: true,
+    },
+    createdAt: now - 3400,
+    updatedAt: now - 3400,
+  };
+  if (sreyNeang.profile) {
+    sreyNeang.profile.masterPrompt = buildCharacterMasterPrompt(sreyNeang, KHMER_TOON_3D_STYLE);
+  }
+
+  return [samnang, pouVanna, sreyNeang];
+}
+
 export function createStarterCharacters(): CharacterAsset[] {
   const now = Date.now();
   const kiki = createBraveGreenParrotAsset(now);
+  const khmerCast = createKhmerToonCharacters(now);
 
   const bobo: CharacterAsset = {
     id: 'starter-bobo',
@@ -258,7 +424,7 @@ export function createStarterCharacters(): CharacterAsset[] {
     pipi.profile.masterPrompt = buildCharacterMasterPrompt(pipi, DEFAULT_CARTOON_STYLE);
   }
 
-  return [kiki, bobo, mali, pipi];
+  return [kiki, ...khmerCast, bobo, mali, pipi];
 }
 
 export function generateRandomCharacterConfig(): ProceduralCharacterConfig {

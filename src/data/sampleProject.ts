@@ -631,12 +631,384 @@ export function createBraveGreenParrotProject(): CartoonProject {
     resolution: '720p',
     targetMinutes: 6,
     accentColor: '#1EA66D',
+    renderStyle: 'cute-3d',
     visualStyle: DEFAULT_CARTOON_STYLE,
     story,
     scenes,
     characterIds: [kiki.id, bobo.id],
     isSample: true,
     createdAt: now - 5000,
+    updatedAt: now,
+  };
+}
+
+export const SAMPLE_KHMER_TOON_PROJECT_ID = 'sample-khmer-toon-funeral';
+
+/**
+ * Khmer Toon 3D Demo Project matching the ink-outlined Cambodian night funeral &
+ * village well 3D aesthetic (with bold black outlines, funeral canopy, ornate coffin,
+ * bamboo loudspeaker pole, Khmer villager outfits, and yellow-highlight subtitles).
+ */
+export function createKhmerToonHorrorDemoProject(): CartoonProject {
+  const now = Date.now();
+  const starters = createStarterCharacters();
+  const samnang = starters.find((c) => c.id === 'starter-khmer-samnang')!;
+  const pouVanna = starters.find((c) => c.id === 'starter-khmer-vanna')!;
+  const sreyNeang = starters.find((c) => c.id === 'starter-khmer-neang')!;
+
+  const khmerStyle =
+    'Stylized 3D cel-shaded Khmer cartoon animation with bold dark ink outlines, expressive oval faces with large wide white eyes, traditional Cambodian wooden stilt houses and funeral tent canopy, dark starry night sky with faint crimson-purple horizon, warm hanging string bulbs, subtle dark cinematic vignette and film grain, consistent character design';
+
+  const story: ProjectStoryData = {
+    idea: 'មេក្រូបុណ្យសពនៅកណ្តាលភូមិស្រាប់តែបន្លឺសំឡេងហៅឈ្មោះអ្នកភូមិដោយខ្លួនឯងនៅពាក់កណ្តាលអធ្រាត្រ ធ្វើឱ្យ សំណាង ពូវណ្ណា និង ស្រីនាង ភ្ញាក់ផ្អើល និងស្វែងរកការពិតអាថ៌កំបាំង។',
+    titleKm: 'មេក្រូបុណ្យសព (Khmer Toon 3D)',
+    titleEn: 'The Funeral Loudspeaker — Khmer Toon 3D Demo',
+    genre: 'khmer-horror',
+    targetAudience: 'youth',
+    outputLanguage: 'bilingual',
+    durationMinutes: 5,
+    structure: 'three-act',
+    generatedBy: 'demo',
+    sections: {
+      openingHook: {
+        km: 'នៅយប់ស្ងាត់កណ្តាលភូមិ ក្រោមភ្លើងអំពូលរោងបុណ្យសពពណ៌លឿងស្រទន់ សំឡេងមេក្រូលើបង្គោលឫស្សីស្រាប់តែបន្លឺឡើងទាំងគ្មាននរណាបើក!',
+        en: 'In the quiet village midnight beneath warm funeral canopy bulbs, the bamboo-pole loudspeaker suddenly crackles to life on its own!',
+      },
+      introduction: {
+        km: 'សំណាង ពូវណ្ណា និង ស្រីនាង កំពុងអង្គុយកំដរបុណ្យសពនៅមុខក្ដារមឈូស ដោយពាក់អាវស ក្រមាខ្មែរ និងសំពត់ខ្មៅតាមប្រពៃណី។',
+        en: 'Samnang, Pou Vanna, and Srey Neang keep vigil before the ornate Khmer coffin wearing traditional white funeral shirts, krama scarf, and dark sampot.',
+      },
+      mainConflict: {
+        km: 'សំឡេងដ៏ត្រជាក់ស្រៀវចេញពីមេក្រូបានហៅឈ្មោះអ្នកភូមិម្នាក់ម្ដងៗ ទោះបីខ្សែភ្លើងមេក្រូត្រូវបានដកចេញរួចហើយក៏ដោយ!',
+        en: 'A chilling voice echoes from the twin horn speakers calling villagers by name — even after the cable is completely unplugged!',
+      },
+      excitingEvents: {
+        km: 'សំណាង និង ស្រីនាង ដើរទៅពិនិត្យក្បែរអណ្ដូងទឹកចាស់ក្រោមអំពូលភ្លើងតែមួយដួង ខណៈខ្យល់យប់បក់ដើមអម្ពិលយ៉ាងរន្ធត់។',
+        en: 'Samnang and Srey Neang investigate near the old village stone well beneath a single glowing bulb as the night wind rustles the tamarind trees.',
+      },
+      climax: {
+        km: 'ពូវណ្ណា ប្រញាប់ហៅគ្រប់គ្នាត្រឡប់មករោងបុណ្យ ហើយសំឡេងមេក្រូបន្លឺខ្លាំងឡើង បង្ហាញការពិតអាថ៌កំបាំងដែលគេលាក់បាំងជាយូរមកហើយ។',
+        en: 'Pou Vanna rushes everyone back to the funeral tent as the loudspeaker echoes one final chilling revelation from the past.',
+      },
+      ending: {
+        km: 'បន្ទាប់ពីគ្រប់គ្នាដឹងការពិត និងអុជធូបសុំខមាទោស សំឡេងមេក្រូក៏ស្ងប់ស្ងាត់វិញក្រោមមេឃផ្កាយដ៏ស្ងប់។',
+        en: 'Once the hidden truth is acknowledged and incense is respectfully lit, the loudspeaker falls silent beneath the starry sky.',
+      },
+      moralLesson: {
+        km: 'ភាពស្មោះត្រង់ និងការគោរពគ្នាទៅវិញទៅមក នាំមកនូវសេចក្តីសុខពិតប្រាកដក្នុងភូមិ។',
+        en: 'Honesty and respect always bring lasting peace to the village.',
+      },
+    },
+    updatedAt: now,
+  };
+
+  const rawScenes: Array<
+    Omit<SceneItem, 'imagePrompt' | 'imageNegativePrompt' | 'videoPrompt' | 'videoNegativePrompt'>
+  > = [
+    {
+      id: 'khmer-toon-scene-1',
+      order: 1,
+      title: 'ឈុតទី ១ — រោងបុណ្យសព និងមេក្រូពេលយប់ (Funeral Tent & Loudspeaker)',
+      durationSec: 10,
+      environmentPreset: 'khmer-funeral-village',
+      timeOfDay: 'night',
+      cameraShot: 'wide',
+      cameraMotion: 'zoom-in',
+      bgmTrack: 'khmer-horror-drone',
+      bgmVolume: 0.42,
+      props: [],
+      actors: [
+        {
+          characterId: samnang.id,
+          x: -1.45,
+          y: 0,
+          z: 0.75,
+          rotY: 0.28,
+          scale: 0.96,
+          action: 'talk',
+          expression: 'surprised',
+          keyframes: [],
+        },
+        {
+          characterId: pouVanna.id,
+          x: 1.18,
+          y: 0,
+          z: 0.62,
+          rotY: -0.25,
+          scale: 0.98,
+          action: 'idle',
+          expression: 'surprised',
+          keyframes: [],
+        },
+        {
+          characterId: sreyNeang.id,
+          x: 1.98,
+          y: 0,
+          z: 0.92,
+          rotY: -0.38,
+          scale: 0.94,
+          action: 'idle',
+          expression: 'sad',
+          keyframes: [],
+        },
+      ],
+      notes: 'នៅយប់ស្ងាត់កណ្តាលភូមិ សំឡេងមេក្រូបុណ្យសពស្រាប់តែបន្លឺឡើង...',
+      location: 'Cambodian Village Night Funeral Tent',
+      characterActions:
+        'Samnang in white funeral shirt and mourning headband turns startled toward the bamboo loudspeaker while Pou Vanna with checkered krama scarf and Srey Neang in dark sampot freeze under the funeral canopy',
+      facialExpressions:
+        'Huge wide white toon eyes with dark pupils, shocked worried eyebrows, crisp ink outlines',
+      lighting:
+        'Warm yellow glow from hanging funeral canopy bulbs contrasting against deep starry indigo night sky and dark wooden stilt houses',
+      background: getEnvironmentMeta('khmer-funeral-village').background,
+      mood: 'eerie Cambodian village night suspense',
+      dialogue: [
+        {
+          id: 'kt-dlg-1',
+          characterId: samnang.id,
+          characterName: samnang.name,
+          textKm: 'ពូវណ្ណា! ឮសំឡេងមេក្រូបុណ្យសពហៅឈ្មោះអ្នកភូមិទេ? គ្មានអ្នកណានៅជិតម៉ាស៊ីនទេ!',
+          textEn: 'Pou Vanna! Did you hear the funeral loudspeaker calling names? Nobody is near the amp!',
+          emotion: 'surprised',
+        },
+      ],
+      narrationKm: story.sections.openingHook.km,
+      narrationEn: story.sections.openingHook.en,
+      subtitleText: 'នៅយប់ស្ងាត់កណ្តាលភូមិ សំឡេងមេក្រូបុណ្យសព ស្រាប់តែបន្លឺឡើង!',
+      transition: 'fade',
+      animationSpeed: 'slow',
+      environmentalMovement: getEnvironmentMeta('khmer-funeral-village').envMotion,
+    },
+    {
+      id: 'khmer-toon-scene-2',
+      order: 2,
+      title: 'ឈុតទី ២ — មុខក្ដារមឈូស និងរូបថតអាថ៌កំបាំង (Coffin Altar Close-Up)',
+      durationSec: 12,
+      environmentPreset: 'khmer-funeral-village',
+      timeOfDay: 'night',
+      cameraShot: 'closeup',
+      cameraMotion: 'static',
+      bgmTrack: 'khmer-horror-drone',
+      bgmVolume: 0.45,
+      props: [],
+      actors: [
+        {
+          characterId: pouVanna.id,
+          x: -0.55,
+          y: 0,
+          z: -0.2,
+          rotY: 0.2,
+          scale: 1.02,
+          action: 'talk',
+          expression: 'surprised',
+          keyframes: [],
+        },
+        {
+          characterId: samnang.id,
+          x: 0.6,
+          y: 0,
+          z: -0.15,
+          rotY: -0.22,
+          scale: 1,
+          action: 'idle',
+          expression: 'sad',
+          keyframes: [],
+        },
+      ],
+      notes: 'ពូវណ្ណា៖ ខ្សែភ្លើងមេក្រូដកចេញតាំងពីម៉ោងដប់ម្ល៉េះ ហេតុអ្វីនៅមានសំឡេងទៀត?',
+      location: 'Ornate Khmer Coffin Altar under Funeral Canopy',
+      characterActions:
+        'Pou Vanna whispers tensely beside the glowing candles and framed elder portrait in front of the ornate red-and-gold Khmer coffin',
+      facialExpressions: 'Wide tense eyes, furrowed brow, nervous expression with crisp ink outlines',
+      lighting: 'Flickering warm orange candlelight illuminating faces against white-and-black funeral curtain',
+      background: getEnvironmentMeta('khmer-funeral-village').background,
+      mood: 'chilling suspense and village mystery',
+      dialogue: [
+        {
+          id: 'kt-dlg-2',
+          characterId: pouVanna.id,
+          characterName: pouVanna.name,
+          textKm: 'ខ្សែភ្លើងមេក្រូដកចេញតាំងពីម៉ោងដប់ម្ល៉េះ ហេតុអ្វីនៅមានសំឡេងហៅឈ្មោះទៀត?',
+          textEn: 'The speaker cord was unplugged at ten o’clock — why is it still calling names?',
+          emotion: 'surprised',
+        },
+      ],
+      narrationKm: story.sections.mainConflict.km,
+      narrationEn: story.sections.mainConflict.en,
+      subtitleText: 'ខ្សែភ្លើងមេក្រូ ដកចេញរួចហើយ ហេតុអ្វីនៅមានសំឡេងទៀត?',
+      transition: 'cut',
+      animationSpeed: 'slow',
+      environmentalMovement: getEnvironmentMeta('khmer-funeral-village').envMotion,
+    },
+    {
+      id: 'khmer-toon-scene-3',
+      order: 3,
+      title: 'ឈុតទី ៣ — អណ្ដូងទឹកចាស់ក្រោមអំពូលភ្លើង (Old Village Well at Night)',
+      durationSec: 12,
+      environmentPreset: 'khmer-night-well',
+      timeOfDay: 'night',
+      cameraShot: 'medium',
+      cameraMotion: 'orbit-gentle',
+      bgmTrack: 'khmer-horror-drone',
+      bgmVolume: 0.42,
+      props: [],
+      actors: [
+        {
+          characterId: samnang.id,
+          x: 0.55,
+          y: 0,
+          z: 0.55,
+          rotY: -0.32,
+          scale: 1,
+          action: 'walk',
+          expression: 'surprised',
+          keyframes: [],
+        },
+        {
+          characterId: sreyNeang.id,
+          x: 1.45,
+          y: 0,
+          z: 0.45,
+          rotY: -0.45,
+          scale: 0.96,
+          action: 'talk',
+          expression: 'sad',
+          keyframes: [],
+        },
+      ],
+      notes: 'ស្រីនាង៖ សំណាង! ឮសំឡេងដូចមានមនុស្សដើរក្បែរអណ្ដូងទឹកចាស់នេះទេ?',
+      location: 'Old Cambodian Village Well at Night',
+      characterActions:
+        'Samnang and Srey Neang cautiously approach the circular stone village well lit by a single warm bare bulb beneath its wooden roof',
+      facialExpressions: 'Wide alert fearful eyes glancing toward the dark tamarind tree shadows',
+      lighting: 'Single warm overhead tungsten bulb glowing over the well surrounded by dark starry night',
+      background: getEnvironmentMeta('khmer-night-well').background,
+      mood: 'atmospheric rural Cambodian night suspense',
+      dialogue: [
+        {
+          id: 'kt-dlg-3',
+          characterId: sreyNeang.id,
+          characterName: sreyNeang.name,
+          textKm: 'សំណាង! ឮសំឡេងខ្សឹបចេញពីក្បែរអណ្ដូងទឹកចាស់នេះទេ?',
+          textEn: 'Samnang! Do you hear someone whispering near the old village well?',
+          emotion: 'sad',
+        },
+      ],
+      narrationKm: story.sections.excitingEvents.km,
+      narrationEn: story.sections.excitingEvents.en,
+      subtitleText: 'សំណាង ឮសំឡេងខ្សឹប ក្បែរអណ្ដូងទឹកចាស់ នេះទេ?',
+      transition: 'dissolve',
+      animationSpeed: 'slow',
+      environmentalMovement: getEnvironmentMeta('khmer-night-well').envMotion,
+    },
+    {
+      id: 'khmer-toon-scene-4',
+      order: 4,
+      title: 'ឈុតទី ៤ — សំឡេងហៅឈ្មោះពីលើបង្គោលមេក្រូ (Voice from the Loudspeaker)',
+      durationSec: 10,
+      environmentPreset: 'khmer-funeral-village',
+      timeOfDay: 'night',
+      cameraShot: 'low-angle',
+      cameraMotion: 'zoom-in',
+      bgmTrack: 'khmer-horror-drone',
+      bgmVolume: 0.5,
+      props: [],
+      actors: [
+        {
+          characterId: samnang.id,
+          x: -0.9,
+          y: 0,
+          z: 0.6,
+          rotY: -0.45,
+          scale: 1,
+          action: 'idle',
+          expression: 'surprised',
+          keyframes: [],
+        },
+        {
+          characterId: pouVanna.id,
+          x: 0.3,
+          y: 0,
+          z: 0.55,
+          rotY: -0.55,
+          scale: 1.02,
+          action: 'talk',
+          expression: 'angry',
+          keyframes: [],
+        },
+      ],
+      notes: 'មេក្រូបុណ្យសពបន្លឺឡើងម្ដងទៀត ធ្វើឱ្យអ្នកភូមិទាំងអស់ងើយមើលទៅលើមេឃយប់!',
+      location: 'Beneath the Tall Bamboo Loudspeaker Pole',
+      characterActions:
+        'Samnang and Pou Vanna look upward in shock toward the twin funnel loudspeakers towering against the starry night sky',
+      facialExpressions: 'Dramatic wide eyes and tense expression in low-angle silhouette lighting',
+      lighting: 'Moody low-angle rim light from funeral bulbs against deep starry indigo sky',
+      background: getEnvironmentMeta('khmer-funeral-village').background,
+      mood: 'dramatic chilling climax',
+      dialogue: [
+        {
+          id: 'kt-dlg-4',
+          characterId: pouVanna.id,
+          characterName: pouVanna.name,
+          textKm: 'កុំរត់ចោលគ្នា! ប្រញាប់អុជធូបសុំខមាទោសឥឡូវនេះ!',
+          textEn: 'Stay together! Hurry and light incense to ask for forgiveness right now!',
+          emotion: 'angry',
+        },
+      ],
+      narrationKm: story.sections.climax.km,
+      narrationEn: story.sections.climax.en,
+      subtitleText: 'កុំរត់ចោលគ្នា ប្រញាប់អុជធូប សុំខមាទោស ឥឡូវនេះ!',
+      transition: 'fade',
+      animationSpeed: 'normal',
+      environmentalMovement: getEnvironmentMeta('khmer-funeral-village').envMotion,
+    },
+  ];
+
+  const scenes: SceneItem[] = rawScenes.map((raw) => {
+    const sceneChars = [samnang, pouVanna, sreyNeang];
+    const stub: SceneItem = {
+      ...raw,
+      imagePrompt: '',
+      imageNegativePrompt: '',
+      videoPrompt: '',
+      videoNegativePrompt: '',
+    };
+    const img = buildSceneImagePrompt({
+      scene: stub,
+      characters: sceneChars,
+      aspectRatio: '16:9',
+      visualStyle: khmerStyle,
+    });
+    const vid = buildSceneVideoPrompt({
+      scene: stub,
+      characters: sceneChars,
+    });
+    return {
+      ...stub,
+      imagePrompt: img.prompt,
+      imageNegativePrompt: img.negativePrompt,
+      videoPrompt: vid.prompt,
+      videoNegativePrompt: vid.negativePrompt,
+    };
+  });
+
+  return {
+    id: SAMPLE_KHMER_TOON_PROJECT_ID,
+    schemaVersion: 3,
+    title: 'មេក្រូបុណ្យសព (Khmer Toon 3D Demo)',
+    description:
+      'គម្រោងគំរូស្ទីល 3D Khmer Toon (ដូចរូបភាពគំរូ)៖ មានស៊ុមខ្មៅច្បាស់ (Ink Outlines) រោងបុណ្យសពភូមិខ្មែរ ក្ដារមឈូស មេក្រូបង្គោលឫស្សី អណ្ដូងទឹកពេលយប់ តួអង្គអ្នកភូមិខ្មែរ និង Subtitle ខ្មែរពណ៌លឿង!',
+    aspectRatio: '16:9',
+    resolution: '720p',
+    targetMinutes: 5,
+    accentColor: '#3B3054',
+    renderStyle: 'khmer-toon-3d',
+    visualStyle: khmerStyle,
+    story,
+    scenes,
+    characterIds: [samnang.id, pouVanna.id, sreyNeang.id],
+    isSample: true,
+    createdAt: now - 4000,
     updatedAt: now,
   };
 }

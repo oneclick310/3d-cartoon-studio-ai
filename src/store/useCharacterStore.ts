@@ -7,9 +7,11 @@ import type {
 import { localStudioRepository } from '../storage/repository';
 import {
   createBraveGreenParrotAsset,
+  createKhmerToonCharacters,
   createStarterCharacters,
   DEFAULT_CHARACTER_CONFIG,
   generateRandomCharacterConfig,
+  KHMER_SAMNANG_ID,
   KIKI_PARROT_ID,
 } from '../data/starterCharacters';
 import {
@@ -93,6 +95,7 @@ export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
     try {
       let list = await localStudioRepository.listCharacters();
       const seededV2 = localStorage.getItem('3dcs-starter-chars-v2');
+      const seededKhmerToon = localStorage.getItem('3dcs-khmer-toon-chars-v1');
 
       if (list.length === 0 && !seededV2) {
         const starters = createStarterCharacters();
@@ -100,13 +103,23 @@ export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
           await localStudioRepository.saveCharacter(ch);
         }
         localStorage.setItem('3dcs-starter-chars-v2', '1');
+        localStorage.setItem('3dcs-khmer-toon-chars-v1', '1');
         list = starters;
-      } else if (!seededV2 && !list.some((c) => c.id === KIKI_PARROT_ID)) {
-        // Ensure Kiki the Brave Green Parrot is available for existing v1 users
-        const kiki = createBraveGreenParrotAsset();
-        await localStudioRepository.saveCharacter(kiki);
-        localStorage.setItem('3dcs-starter-chars-v2', '1');
-        list = [kiki, ...list];
+      } else {
+        if (!seededV2 && !list.some((c) => c.id === KIKI_PARROT_ID)) {
+          const kiki = createBraveGreenParrotAsset();
+          await localStudioRepository.saveCharacter(kiki);
+          localStorage.setItem('3dcs-starter-chars-v2', '1');
+          list = [kiki, ...list];
+        }
+        if (!seededKhmerToon && !list.some((c) => c.id === KHMER_SAMNANG_ID)) {
+          const khmerChars = createKhmerToonCharacters();
+          for (const ch of khmerChars) {
+            await localStudioRepository.saveCharacter(ch);
+          }
+          localStorage.setItem('3dcs-khmer-toon-chars-v1', '1');
+          list = [...khmerChars, ...list];
+        }
       }
 
       // Normalize consistency profile on all loaded characters

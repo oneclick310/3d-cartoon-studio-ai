@@ -28,6 +28,8 @@ export function EnvironmentCreatorPanel({ scene }: EnvironmentCreatorPanelProps)
   const [subTab, setSubTab] = useState<'world' | 'props'>('world');
 
   const worlds: { id: EnvironmentPresetId; label: string }[] = [
+    { id: 'khmer-funeral-village', label: isKm ? '🕯️ រោងបុណ្យភូមិខ្មែរ' : '🕯️ Khmer Funeral' },
+    { id: 'khmer-night-well', label: isKm ? '🪣 អណ្ដូងទឹកពេលយប់' : '🪣 Night Well' },
     { id: 'sunny-meadow', label: isKm ? '🌿 វាលស្មៅ' : '🌿 Meadow' },
     { id: 'cozy-village', label: isKm ? '🏡 ភូមិកក់ក្តៅ' : '🏡 Village' },
     { id: 'magic-forest', label: isKm ? '🌲 ព្រៃវេទមន្ត' : '🌲 Forest' },
@@ -44,6 +46,12 @@ export function EnvironmentCreatorPanel({ scene }: EnvironmentCreatorPanelProps)
   ];
 
   const propCatalog: { id: PropTypeId; label: string }[] = [
+    { id: 'loudspeaker-pole', label: isKm ? '📢 មេក្រូបង្គោលឫស្សី' : '📢 Loudspeaker' },
+    { id: 'khmer-coffin', label: isKm ? '🕯️ ក្ដារមឈូសខ្មែរ' : '🕯️ Khmer Coffin' },
+    { id: 'village-well', label: isKm ? '🪣 អណ្ដូងទឹកភូមិ' : '🪣 Village Well' },
+    { id: 'stilt-house', label: isKm ? '🏚️ ផ្ទះឈើខ្មែរ' : '🏚️ Stilt House' },
+    { id: 'tamarind-tree', label: isKm ? '🌳 ដើមអម្ពិលយប់' : '🌳 Night Tree' },
+    { id: 'woven-mat', label: isKm ? '🧺 កន្ទេលខ្មែរ' : '🧺 Woven Mat' },
     { id: 'cottage', label: isKm ? '🏠 ផ្ទះតូច' : '🏠 Cottage' },
     { id: 'round-tree', label: isKm ? '🌳 ដើមឈើ' : '🌳 Tree' },
     { id: 'pine-tree', label: isKm ? '🌲 ដើមស្រល់' : '🌲 Pine' },
@@ -87,7 +95,14 @@ export function EnvironmentCreatorPanel({ scene }: EnvironmentCreatorPanelProps)
                   key={w.id}
                   type="button"
                   className={`option-chip ${scene.environmentPreset === w.id ? 'active' : ''}`}
-                  onClick={() => void updateActiveScene({ environmentPreset: w.id })}
+                  onClick={() =>
+                    void updateActiveScene({
+                      environmentPreset: w.id,
+                      ...(w.id === 'khmer-funeral-village' || w.id === 'khmer-night-well'
+                        ? { timeOfDay: 'night' }
+                        : {}),
+                    })
+                  }
                 >
                   {w.label}
                 </button>

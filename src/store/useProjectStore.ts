@@ -24,9 +24,20 @@ import {
   getEnvironmentMeta,
   getLightingDescription,
   getSceneCharacters,
+  KHMER_TOON_3D_STYLE,
 } from '../engine/prompts/promptEngine';
-import { createBraveGreenParrotProject, SAMPLE_PARROT_PROJECT_ID } from '../data/sampleProject';
-import { KIKI_PARROT_ID } from '../data/starterCharacters';
+import {
+  createBraveGreenParrotProject,
+  createKhmerToonHorrorDemoProject,
+  SAMPLE_KHMER_TOON_PROJECT_ID,
+  SAMPLE_PARROT_PROJECT_ID,
+} from '../data/sampleProject';
+import {
+  KHMER_POU_VANNA_ID,
+  KHMER_SAMNANG_ID,
+  KHMER_SREY_NEANG_ID,
+  KIKI_PARROT_ID,
+} from '../data/starterCharacters';
 
 const CARD_COLORS = ['#1EA66D', '#F06548', '#2589F5', '#E69516', '#E05688', '#2E9CA6'];
 
@@ -82,6 +93,7 @@ function normalizeProject(proj: CartoonProject): CartoonProject {
   return {
     ...proj,
     schemaVersion: proj.schemaVersion ?? 3,
+    renderStyle: proj.renderStyle ?? 'cute-3d',
     visualStyle: proj.visualStyle || DEFAULT_CARTOON_STYLE,
     characterIds: Array.isArray(proj.characterIds) ? proj.characterIds : [],
     scenes: (proj.scenes ?? []).map((s, idx) => normalizeScene(s, idx)),
@@ -156,6 +168,7 @@ interface ProjectStoreState {
 
   loadProjects: () => Promise<void>;
   loadSampleProject: (openImmediately?: boolean) => Promise<CartoonProject>;
+  loadKhmerToonSampleProject: (openImmediately?: boolean) => Promise<CartoonProject>;
   createProject: (input: ProjectCreateInput) => Promise<CartoonProject>;
   renameProject: (id: string, newTitle: string) => Promise<void>;
   updateActiveProjectMeta: (partial: Partial<CartoonProject>) => Promise<void>;
@@ -258,6 +271,14 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
           list = [sample, ...list];
         }
 
+        const khmerToonSeeded = localStorage.getItem('3dcs-sample-khmer-toon-v1');
+        if (!khmerToonSeeded && !list.some((p) => p.id === SAMPLE_KHMER_TOON_PROJECT_ID)) {
+          const khmerSample = createKhmerToonHorrorDemoProject();
+          await localStudioRepository.saveProject(khmerSample);
+          localStorage.setItem('3dcs-sample-khmer-toon-v1', '1');
+          list = [khmerSample, ...list];
+        }
+
         set({ projects: list, isLoading: false });
       } catch {
         set({ projects: [], isLoading: false });
@@ -282,21 +303,43 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
       return sample;
     },
 
+    loadKhmerToonSampleProject: async (openImmediately = false) => {
+      const sample = createKhmerToonHorrorDemoProject();
+      await localStudioRepository.saveProject(sample);
+      set((state) => ({
+        projects: [sample, ...state.projects.filter((p) => p.id !== sample.id)],
+        ...(openImmediately
+          ? {
+              activeProjectId: sample.id,
+              activeSceneId: sample.scenes[0]?.id ?? null,
+              selectedActorCharId: sample.characterIds[0] ?? null,
+              selectedPropId: null,
+              activeModule: 'stage' as StudioModuleId,
+            }
+          : {}),
+      }));
+      return sample;
+    },
+
     createProject: async (input) => {
       const now = Date.now();
+      const isKhmerToon = input.renderStyle === 'khmer-toon-3d';
       const initialScene = normalizeScene(
         {
           id: makeStudioId('scene'),
           order: 1,
           title: get().language === 'km' ? 'ឈុតទី ១ — បើកឆាក' : 'Scene 1 — Opening',
           durationSec: 30,
-          environmentPreset: 'sunny-meadow',
-          timeOfDay: 'morning',
+          environmentPreset: isKhmerToon ? 'khmer-funeral-village' : 'sunny-meadow',
+          timeOfDay: isKhmerToon ? 'night' : 'morning',
+          bgmTrack: isKhmerToon ? 'khmer-horror-drone' : 'happy-day',
         },
         0
       );
 
-      const defaultChars = [KIKI_PARROT_ID, 'starter-bobo'];
+      const defaultChars = isKhmerToon
+        ? [KHMER_SAMNANG_ID, KHMER_POU_VANNA_ID, KHMER_SREY_NEANG_ID]
+        : [KIKI_PARROT_ID, 'starter-bobo'];
       const project: CartoonProject = {
         id: makeStudioId('proj'),
         schemaVersion: 3,
@@ -305,8 +348,13 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
         aspectRatio: input.aspectRatio,
         resolution: input.resolution,
         targetMinutes: input.targetMinutes,
-        accentColor: CARD_COLORS[get().projects.length % CARD_COLORS.length],
-        visualStyle: input.visualStyle || DEFAULT_CARTOON_STYLE,
+        accentColor: isKhmerToon
+          ? '#3B3054'
+          : CARD_COLORS[get().projects.length % CARD_COLORS.length],
+        renderStyle: input.renderStyle ?? 'cute-3d',
+        visualStyle:
+          input.visualStyle ||
+          (isKhmerToon ? KHMER_TOON_3D_STYLE : DEFAULT_CARTOON_STYLE),
         scenes: [initialScene],
         characterIds: defaultChars,
         createdAt: now,
@@ -323,7 +371,7 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => {
         activeSceneId: initialScene.id,
         selectedActorCharId: project.characterIds[0] ?? null,
         selectedPropId: null,
-        activeModule: 'story',
+        activeModule: isKhmerToon ? 'stage' : 'story',
       }));
       return project;
     },

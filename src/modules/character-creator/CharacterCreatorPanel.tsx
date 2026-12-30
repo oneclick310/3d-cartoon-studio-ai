@@ -187,6 +187,9 @@ export function CharacterCreatorPanel({ webglCanvas }: CharacterCreatorPanelProp
   ];
 
   const outfitStyles: { id: OutfitStyle; label: string }[] = [
+    { id: 'khmer-funeral-white', label: isKm ? '🕯️ អាវសបុណ្យសព' : '🕯️ Khmer White' },
+    { id: 'khmer-krama', label: isKm ? '🧣 អាវ+ក្រមាខ្មែរ' : '🧣 Khmer Krama' },
+    { id: 'khmer-sampot', label: isKm ? '👘 អាវ+សំពត់ខ្មែរ' : '👘 Khmer Sampot' },
     { id: 'tshirt-shorts', label: isKm ? 'អាវយឺត' : 'T-Shirt' },
     { id: 'overalls', label: isKm ? 'ខោអៀម' : 'Overalls' },
     { id: 'dress-tunic', label: isKm ? 'រ៉ូបខ្លី' : 'Tunic' },
@@ -196,6 +199,7 @@ export function CharacterCreatorPanel({ webglCanvas }: CharacterCreatorPanelProp
 
   const hatStyles: { id: HatStyle; label: string }[] = [
     { id: 'none', label: isKm ? 'គ្មាន' : 'None' },
+    { id: 'mourning-band', label: isKm ? '🤍 ក្រណាត់សរុំក្បាល' : '🤍 Mourning Band' },
     { id: 'sun-hat', label: isKm ? 'មួកថ្ងៃ' : 'Sun Hat' },
     { id: 'beanie', label: isKm ? 'មួកចាក់' : 'Beanie' },
     { id: 'crown-star', label: isKm ? 'មកុដ' : 'Crown' },
@@ -737,6 +741,14 @@ export function CharacterCreatorPanel({ webglCanvas }: CharacterCreatorPanelProp
                 >
                   <Sparkles size={13} />
                   <span>{isKm ? 'ថ្ពាល់ក្រហម' : 'Blush'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isLocked}
+                  className={`option-chip ${draftConfig.hasMustache ? 'active' : ''}`}
+                  onClick={() => updateDraftConfig({ hasMustache: !draftConfig.hasMustache })}
+                >
+                  <span>{isKm ? '🧔 ពុកមាត់' : '🧔 Mustache'}</span>
                 </button>
               </div>
             </div>

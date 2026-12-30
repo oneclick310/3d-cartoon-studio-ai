@@ -12,8 +12,11 @@ import type {
 export const DEFAULT_CARTOON_STYLE =
   'Cute cinematic high-quality 3D cartoon animation, expressive characters, detailed environments, beautiful lighting, appealing colors, cinematic composition, polished 3D rendering, consistent character design';
 
+export const KHMER_TOON_3D_STYLE =
+  'Stylized 3D cel-shaded Khmer cartoon animation with bold dark ink outlines, expressive oval faces with large wide white eyes, traditional Cambodian wooden stilt houses and funeral tent canopy, dark starry night sky with faint crimson-purple horizon, warm hanging string bulbs, subtle dark cinematic vignette and film grain, consistent character design';
+
 export const DEFAULT_IMAGE_NEGATIVE_PROMPT =
-  'photorealistic human skin, distorted anatomy, extra limbs, extra wings, missing beak, altered character colors, changed outfit, blurry, low quality, text watermark, logo, scary, dark horror, inconsistent proportions';
+  'photorealistic human skin, distorted anatomy, extra limbs, extra wings, missing beak, altered character colors, changed outfit, blurry, low quality, text watermark, logo, inconsistent proportions';
 
 export const DEFAULT_VIDEO_NEGATIVE_PROMPT =
   'character morphing, color drift, outfit changing between frames, extra limbs, flickering background, jittery camera, sudden teleportation, distorted face, text watermark, low frame rate';
@@ -60,6 +63,20 @@ const ENV_DESCRIPTIONS: Record<EnvironmentPresetId, { location: string; backgrou
     location: 'Bright Storybook Classroom',
     background: 'colorful wooden desks, illustrated chalkboard, bookshelves, art posters, large sunlit windows',
     envMotion: 'sunlight beams shifting gently across wooden desks, paper mobiles swaying softly overhead',
+  },
+  'khmer-funeral-village': {
+    location: 'Cambodian Village Night Funeral Tent',
+    background:
+      'traditional Khmer black-and-white scalloped funeral canopy tent with glowing warm hanging bulbs, ornate red-brown and gold Khmer coffin altar with portrait and candles, tall bamboo pole with twin funnel loudspeakers, wooden Cambodian stilt houses, tamarind trees under a dark starry night sky with faint crimson-purple horizon',
+    envMotion:
+      'candle flames flickering gently on the altar, hanging funeral bulbs swaying slightly in the night breeze, subtle night mist drifting past the wooden stilt houses',
+  },
+  'khmer-night-well': {
+    location: 'Old Cambodian Village Well at Night',
+    background:
+      'weathered circular stone Cambodian village well under a small wooden pitched roof with a single glowing warm bare light bulb, metal water bucket beside the well, dark gnarled tamarind tree, distant Khmer wooden stilt house under a deep starry night sky',
+    envMotion:
+      'bare hanging bulb swaying softly casting eerie shadows, night breeze rustling tamarind tree leaves, faint shimmer on dark well water',
   },
 };
 

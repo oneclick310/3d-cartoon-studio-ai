@@ -1,8 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import type { AspectRatio, ProjectCreateInput, VideoResolution } from '../../types/project';
+import type {
+  AspectRatio,
+  ProjectCreateInput,
+  RenderVisualMode,
+  VideoResolution,
+} from '../../types/project';
 import type { TranslationSet } from '../../i18n/translations';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { KHMER_TOON_3D_STYLE } from '../../engine/prompts/promptEngine';
 
 interface CreateProjectModalProps {
   t: TranslationSet;
@@ -14,6 +20,7 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
   const { settings } = useSettingsStore();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [renderStyle, setRenderStyle] = useState<RenderVisualMode>('khmer-toon-3d');
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>(settings.defaultAspectRatio);
   const [resolution, setResolution] = useState<VideoResolution>(settings.defaultResolution);
   const [targetMinutes, setTargetMinutes] = useState<number>(settings.defaultVideoDuration);
@@ -39,7 +46,11 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
         aspectRatio,
         resolution,
         targetMinutes,
-        visualStyle: settings.defaultCartoonStyle,
+        renderStyle,
+        visualStyle:
+          renderStyle === 'khmer-toon-3d'
+            ? KHMER_TOON_3D_STYLE
+            : settings.defaultCartoonStyle,
       });
       onClose();
     } finally {
@@ -85,6 +96,30 @@ export function CreateProjectModal({ t, onClose, onCreate }: CreateProjectModalP
             onChange={(e) => setTitle(e.target.value)}
             autoFocus
           />
+        </div>
+
+        <div className="field-group">
+          <span className="field-label">
+            {isKm ? 'ស្ទីលរូបភាព 3D (3D Visual Style)' : '3D Visual Style'}
+          </span>
+          <div className="segmented-control segmented-2">
+            <button
+              type="button"
+              className={`segment-option ${renderStyle === 'khmer-toon-3d' ? 'active' : ''}`}
+              onClick={() => setRenderStyle('khmer-toon-3d')}
+            >
+              <span>🕯️ Khmer Toon 3D</span>
+              <small>{isKm ? 'ស៊ុមខ្មៅច្បាស់ · រឿងខ្មែរ/រន្ធត់' : 'Ink Outlines · Khmer Night'}</small>
+            </button>
+            <button
+              type="button"
+              className={`segment-option ${renderStyle === 'cute-3d' ? 'active' : ''}`}
+              onClick={() => setRenderStyle('cute-3d')}
+            >
+              <span>🎨 Cute 3D Cartoon</span>
+              <small>{isKm ? 'ភ្លឺស្រស់ស្អាត · រឿងកុមារ' : 'Bright · Kids / Family'}</small>
+            </button>
+          </div>
         </div>
 
         <div className="field-group">

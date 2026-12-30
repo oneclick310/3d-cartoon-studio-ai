@@ -69,10 +69,12 @@ export function StudioShell({ project }: StudioShellProps) {
     selectedPropId,
     language,
     closeProject,
+    updateActiveProjectMeta,
     setSelectedActorCharId,
     setSelectedPropId,
     setActiveModule,
     setLanguage,
+    showToast,
   } = useProjectStore();
 
   const {
@@ -91,6 +93,8 @@ export function StudioShell({ project }: StudioShellProps) {
   const [resetCamTick, setResetCamTick] = useState(0);
   const [showFrameGuide, setShowFrameGuide] = useState(true);
   const [webglCanvas, setWebglCanvas] = useState<HTMLCanvasElement | null>(null);
+  const renderStyle = project.renderStyle ?? 'cute-3d';
+  const isKhmerToon = renderStyle === 'khmer-toon-3d';
 
   const activeSceneIndex = Math.max(
     0,
@@ -212,6 +216,40 @@ export function StudioShell({ project }: StudioShellProps) {
               {isPlaying ? <Pause size={15} /> : <Play size={15} />}
             </button>
           )}
+          <button
+            id="toggle-render-style-btn"
+            type="button"
+            className="btn btn-soft btn-sm"
+            style={
+              isKhmerToon
+                ? {
+                    background: '#231D30',
+                    color: '#FFD43B',
+                    borderColor: 'rgba(255, 212, 59, 0.45)',
+                  }
+                : undefined
+            }
+            onClick={async () => {
+              const next = isKhmerToon ? 'cute-3d' : 'khmer-toon-3d';
+              await updateActiveProjectMeta({ renderStyle: next });
+              showToast(
+                next === 'khmer-toon-3d'
+                  ? language === 'km'
+                    ? '🕯️ បានប្តូរទៅស្ទីល Khmer Toon 3D (ស៊ុមខ្មៅច្បាស់)!'
+                    : '🕯️ Switched to Khmer Toon 3D style (Ink Outlines)!'
+                  : language === 'km'
+                    ? '🎨 បានប្តូរទៅស្ទីល Cute 3D Cartoon!'
+                    : '🎨 Switched to Cute 3D Cartoon style!'
+              );
+            }}
+            title={
+              language === 'km'
+                ? 'ប្តូរស្ទីលរូបភាព 3D (Cute 3D ↔ Khmer Toon 3D)'
+                : 'Switch 3D Visual Style (Cute 3D ↔ Khmer Toon 3D)'
+            }
+          >
+            <span>{isKhmerToon ? '🕯️ Khmer Toon 3D' : '🎨 Cute 3D'}</span>
+          </button>
           <span className="badge badge-sky">
             {t.sceneLabel(activeSceneIndex + 1, project.scenes.length)}
           </span>
@@ -248,6 +286,7 @@ export function StudioShell({ project }: StudioShellProps) {
               <StarterStage3D
                 mode={viewportMode}
                 scene={activeScene}
+                renderStyle={renderStyle}
                 resetTrigger={resetCamTick}
                 draftConfig={draftConfig}
                 previewCharacter={previewCharacter}
@@ -261,6 +300,19 @@ export function StudioShell({ project }: StudioShellProps) {
               />
             )}
           </StageErrorBoundary>
+
+          {viewportMode === 'scene' && isKhmerToon && (
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                pointerEvents: 'none',
+                background:
+                  'radial-gradient(circle at center, rgba(6,5,12,0) 48%, rgba(5,4,10,0.52) 100%)',
+              }}
+            />
+          )}
 
           {viewportMode === 'scene' && showFrameGuide && (
             <div className="aspect-frame-guide">

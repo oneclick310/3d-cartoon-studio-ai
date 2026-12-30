@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type {
   CameraMotionPreset,
   CameraShotPreset,
+  RenderVisualMode,
   SceneAudioClipMeta,
   SceneItem,
 } from '../../types/project';
@@ -24,6 +25,7 @@ export type ViewportMode = 'scene' | 'character-creator' | 'character-library';
 interface StarterStage3DProps {
   mode: ViewportMode;
   scene: SceneItem;
+  renderStyle?: RenderVisualMode;
   resetTrigger: number;
   draftConfig?: ProceduralCharacterConfig;
   previewCharacter?: CharacterAsset | null;
@@ -107,21 +109,37 @@ function TimelineClockDriver({ durationSec }: { durationSec: number }) {
   return null;
 }
 
+function resolveCameraShot(
+  cameraShot: CameraShotPreset,
+  isKhmerNight: boolean
+): { pos: [number, number, number]; target: [number, number, number] } {
+  if (isKhmerNight && cameraShot === 'wide') {
+    return { pos: [0, 2.25, 7.15], target: [0, 1.32, -0.55] };
+  }
+  return CAMERA_SHOTS[cameraShot] ?? CAMERA_SHOTS.wide;
+}
+
 function CameraController({
   mode,
   cameraShot,
   cameraMotion,
   durationSec,
   resetTrigger,
+  environmentPreset,
 }: {
   mode: ViewportMode;
   cameraShot: CameraShotPreset;
   cameraMotion: CameraMotionPreset;
   durationSec: number;
   resetTrigger: number;
+  environmentPreset?: string;
 }) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
+
+  const isKhmerNight =
+    environmentPreset === 'khmer-funeral-village' ||
+    environmentPreset === 'khmer-night-well';
 
   useEffect(() => {
     if (mode === 'character-creator' || mode === 'character-library') {
@@ -131,26 +149,26 @@ function CameraController({
         controlsRef.current.update();
       }
     } else {
-      const shot = CAMERA_SHOTS[cameraShot] ?? CAMERA_SHOTS.wide;
+      const shot = resolveCameraShot(cameraShot, isKhmerNight);
       camera.position.set(...shot.pos);
       if (controlsRef.current) {
         controlsRef.current.target.set(...shot.target);
         controlsRef.current.update();
       }
     }
-  }, [mode, cameraShot, resetTrigger, camera]);
+  }, [mode, cameraShot, resetTrigger, camera, isKhmerNight]);
 
   useFrame(() => {
     if (mode !== 'scene' || cameraMotion === 'static') return;
     const { isPlaying, isExporting, currentTimeSec } = useTimelineStore.getState();
     if (!isPlaying && !isExporting) return;
 
-    const shot = CAMERA_SHOTS[cameraShot] ?? CAMERA_SHOTS.wide;
+    const shot = resolveCameraShot(cameraShot, isKhmerNight);
     const progress = Math.min(1, currentTimeSec / Math.max(1, durationSec));
     const [bx, by, bz] = shot.pos;
 
     if (cameraMotion === 'zoom-in') {
-      camera.position.set(bx, by - progress * 0.25, bz - progress * 1.35);
+      camera.position.set(bx, by - progress * 0.22, bz - progress * 1.15);
     } else if (cameraMotion === 'pan-right') {
       camera.position.set(bx - 1.1 + progress * 2.2, by, bz);
     } else if (cameraMotion === 'orbit-gentle') {
@@ -168,7 +186,7 @@ function CameraController({
       enableDamping
       dampingFactor={0.08}
       minDistance={1.7}
-      maxDistance={13}
+      maxDistance={14}
       maxPolarAngle={Math.PI / 2 - 0.04}
       target={[0, 1.05, 0]}
     />
@@ -178,6 +196,7 @@ function CameraController({
 export function StarterStage3D({
   mode,
   scene,
+  renderStyle = 'cute-3d',
   resetTrigger,
   draftConfig,
   previewCharacter,
@@ -192,6 +211,7 @@ export function StarterStage3D({
   const { currentTimeSec, isPlaying, isExporting } = useTimelineStore();
   const isCharacterStudio = mode === 'character-creator' || mode === 'character-library';
   const showSelectionRings = mode === 'scene' && !isExporting && !isPlaying;
+  const isKhmerToon = renderStyle === 'khmer-toon-3d';
 
   return (
     <Canvas
@@ -208,29 +228,43 @@ export function StarterStage3D({
 
       {isCharacterStudio ? (
         <>
-          <color attach="background" args={['#FFF4E8']} />
-          <hemisphereLight args={['#ffffff', '#F3DFC8', 0.92]} />
+          <color attach="background" args={[isKhmerToon ? '#161926' : '#FFF4E8']} />
+          <hemisphereLight
+            args={[
+              isKhmerToon ? '#CBD6F5' : '#ffffff',
+              isKhmerToon ? '#231F29' : '#F3DFC8',
+              isKhmerToon ? 0.78 : 0.92,
+            ]}
+          />
           <directionalLight
             position={[3.5, 6.5, 4.8]}
-            intensity={1.45}
-            color="#FFF6E8"
+            intensity={isKhmerToon ? 1.3 : 1.45}
+            color={isKhmerToon ? '#FFE8C2' : '#FFF6E8'}
             castShadow
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
           />
-          <directionalLight position={[-4, 3, -3]} intensity={0.5} color="#CBE4FF" />
+          <directionalLight
+            position={[-4, 3, -3]}
+            intensity={0.5}
+            color={isKhmerToon ? '#A482D6' : '#CBE4FF'}
+          />
 
           <mesh position={[0, -0.12, 0]} receiveShadow>
             <cylinderGeometry args={[1.15, 1.3, 0.24, 36]} />
-            <meshStandardMaterial color="#FFFFFF" roughness={0.65} />
+            <meshStandardMaterial color={isKhmerToon ? '#2B2B36' : '#FFFFFF'} roughness={0.68} />
           </mesh>
           <mesh position={[0, -0.25, 0]} receiveShadow>
             <cylinderGeometry args={[1.45, 1.55, 0.08, 36]} />
-            <meshStandardMaterial color="#FFE3CC" roughness={0.78} />
+            <meshStandardMaterial color={isKhmerToon ? '#1D1D26' : '#FFE3CC'} roughness={0.82} />
           </mesh>
 
           {mode === 'character-creator' && draftConfig && (
-            <CartoonCharacter3D config={draftConfig} position={[0, 0, 0]} />
+            <CartoonCharacter3D
+              config={draftConfig}
+              position={[0, 0, 0]}
+              renderStyle={renderStyle}
+            />
           )}
 
           {mode === 'character-library' && previewCharacter && (
@@ -240,6 +274,7 @@ export function StarterStage3D({
                   key={previewCharacter.id}
                   config={previewCharacter.procedural}
                   position={[0, 0, 0]}
+                  renderStyle={renderStyle}
                 />
               )}
               {previewCharacter.sourceType === 'glb' && previewCharacter.glbBuffer && (
@@ -261,6 +296,7 @@ export function StarterStage3D({
             propsList={scene.props}
             selectedPropId={showSelectionRings ? selectedPropId ?? null : null}
             onSelectProp={onSelectProp}
+            renderStyle={renderStyle}
           />
 
           {castCharacters.length > 0 ? (
@@ -311,6 +347,7 @@ export function StarterStage3D({
                     timelineSec={isPlaying || isExporting ? currentTimeSec : undefined}
                     isSelected={showSelectionRings && selectedActorCharId === char.id}
                     onSelect={() => onSelectActor?.(char.id)}
+                    renderStyle={renderStyle}
                   />
                 );
               }
@@ -328,6 +365,7 @@ export function StarterStage3D({
         cameraMotion={scene.cameraMotion}
         durationSec={scene.durationSec}
         resetTrigger={resetTrigger}
+        environmentPreset={scene.environmentPreset}
       />
     </Canvas>
   );
